@@ -10,6 +10,8 @@ public class AppDbContext : DbContext
     {
     }
 
+    public DbSet<User> Users => Set<User>();
+    public DbSet<Salon> Salons => Set<Salon>();
     public DbSet<ServiceCategory> ServiceCategories => Set<ServiceCategory>();
     public DbSet<Service> Services => Set<Service>();
     public DbSet<EmployeeType> EmployeeTypes => Set<EmployeeType>();

@@ -12,13 +12,15 @@ public class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
 
         builder.HasKey(e => e.Id);
 
-        builder.Property(e => e.FirstName)
-            .IsRequired()
-            .HasMaxLength(100);
+        builder.HasOne(e => e.User)
+            .WithMany(u => u.Employees)
+            .HasForeignKey(e => e.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
 
-        builder.Property(e => e.LastName)
-            .IsRequired()
-            .HasMaxLength(100);
+        builder.HasOne(e => e.Salon)
+            .WithMany(s => s.Employees)
+            .HasForeignKey(e => e.SalonId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(e => e.EmployeeType)
             .WithMany(et => et.Employees)

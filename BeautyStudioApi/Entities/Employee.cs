@@ -4,11 +4,15 @@ public class Employee
 {
     public int Id { get; set; }
 
-    public string FirstName { get; set; } = null!;
+    public int UserId { get; set; }
 
-    public string LastName { get; set; } = null!;
+    public int SalonId { get; set; }
 
     public int EmployeeTypeId { get; set; }
+
+    public User User { get; set; } = null!;
+
+    public Salon Salon { get; set; } = null!;
 
     public EmployeeType EmployeeType { get; set; } = null!;
 
