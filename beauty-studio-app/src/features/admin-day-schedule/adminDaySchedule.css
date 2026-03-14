@@ -1,0 +1,368 @@
+.admin-day-page {
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 20px 24px 28px;
+  color: #1f2937;
+}
+
+.schedule-toolbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-end;
+  margin-bottom: 16px;
+  background: #ffffff;
+  border: 1px solid #dbe2ea;
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.schedule-toolbar__title h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.schedule-toolbar__title p {
+  margin: 4px 0 0;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.schedule-toolbar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.schedule-toolbar__actions label {
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+  gap: 4px;
+}
+
+.schedule-toolbar__actions button,
+.schedule-toolbar__actions select,
+.schedule-toolbar__actions input {
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid #cfd8e3;
+  background: #fff;
+  padding: 0 10px;
+  font-size: 14px;
+}
+
+.schedule-toolbar__actions button {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.schedule-toolbar__date-nav {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.day-board {
+  border: 1px solid #dbe2ea;
+  border-radius: 12px;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.day-board__header {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  border-bottom: 1px solid #e6ebf2;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #f8fafc;
+}
+
+.day-board__time-head {
+  padding: 10px 8px;
+  font-weight: 700;
+  border-right: 1px solid #e6ebf2;
+  color: #475569;
+}
+
+.day-board__masters {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(210px, 1fr);
+}
+
+.day-board__master-title {
+  display: grid;
+  gap: 3px;
+  padding: 10px;
+  border-right: 1px solid #e6ebf2;
+  min-height: 56px;
+}
+
+.day-board__master-title strong {
+  font-size: 13px;
+}
+
+.day-board__master-title span {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.day-board__body {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  max-height: 76vh;
+  overflow: auto;
+}
+
+.day-board__time-axis {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: #f8fafc;
+  border-right: 1px solid #e6ebf2;
+}
+
+.day-board__time-row {
+  height: calc(60px * 1.2);
+  padding: 4px 8px 0;
+  font-size: 12px;
+  color: #64748b;
+  border-top: 1px solid #f1f5f9;
+}
+
+.day-board__columns {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(210px, 1fr);
+}
+
+.day-board__column {
+  position: relative;
+  border-right: 1px solid #edf2f7;
+  background:
+    linear-gradient(to bottom, #f8fafc 1px, transparent 1px) 0 0 / 100% calc(60px * 1.2),
+    linear-gradient(to bottom, #f8fafc 1px, transparent 1px) 0 calc(30px * 1.2) / 100% calc(60px * 1.2);
+}
+
+.day-board__hour-line {
+  height: calc(60px * 1.2);
+  border-top: 1px solid transparent;
+}
+
+.day-board__appointment {
+  position: absolute;
+}
+
+.appointment-card {
+  height: 100%;
+  border-radius: 8px;
+  padding: 6px 8px;
+  display: grid;
+  grid-template-rows: auto auto auto auto auto;
+  gap: 4px;
+  border: 1px solid transparent;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+  overflow: hidden;
+}
+
+.appointment-card--new {
+  background: #e0f2fe;
+  border-color: #7dd3fc;
+}
+
+.appointment-card--confirmed {
+  background: #dbeafe;
+  border-color: #93c5fd;
+}
+
+.appointment-card--arrived {
+  background: #e0f2fe;
+  border-color: #22d3ee;
+}
+
+.appointment-card--done {
+  background: #dcfce7;
+  border-color: #86efac;
+}
+
+.appointment-card--canceled {
+  background: #fee2e2;
+  border-color: #fda4af;
+}
+
+.appointment-card__top {
+  display: grid;
+  gap: 2px;
+}
+
+.appointment-card__time {
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.appointment-card__status-name {
+  font-size: 11px;
+  color: #334155;
+}
+
+.appointment-card__client {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+.appointment-card__service {
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+.appointment-card__note {
+  margin: 0;
+  font-size: 11px;
+  color: #334155;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.appointment-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.appointment-card__actions button {
+  border: 1px solid #94a3b8;
+  border-radius: 6px;
+  background: #fff;
+  height: 24px;
+  padding: 0 6px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.appointment-card__status select {
+  width: 100%;
+  height: 24px;
+  border: 1px solid #94a3b8;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 11px;
+}
+
+.page-error {
+  background: #fef2f2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+  padding: 10px 12px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+
+.page-loading {
+  margin-bottom: 12px;
+}
+
+.empty-day-state {
+  border: 1px dashed #d1d5db;
+  border-radius: 10px;
+  padding: 18px;
+  text-align: center;
+  background: #f9fafb;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(17, 24, 39, 0.35);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 6;
+}
+
+.modal {
+  width: min(740px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow: auto;
+  background: #fff;
+  border-radius: 12px;
+  padding: 16px;
+  color: #1f2937;
+}
+
+.modal__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.modal__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+}
+
+.modal__grid label,
+.modal__note {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.modal__grid small {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.modal__note {
+  margin-top: 10px;
+}
+
+.modal__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.client-quick-view ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+@media (max-width: 980px) {
+  .schedule-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .schedule-toolbar__actions {
+    align-items: stretch;
+  }
+
+  .day-board__header,
+  .day-board__body {
+    grid-template-columns: 58px minmax(0, 1fr);
+  }
+
+  .day-board__masters,
+  .day-board__columns {
+    grid-auto-columns: minmax(190px, 1fr);
+  }
+}
