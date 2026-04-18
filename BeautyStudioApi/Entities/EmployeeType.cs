@@ -8,7 +8,5 @@ public class EmployeeType
 
     public bool VisibleToClients { get; set; }
 
-    public ICollection<Employee> Employees { get; set; } = new List<Employee>();
-
     public ICollection<Price> Prices { get; set; } = new List<Price>();
 }

@@ -1,12 +1,8 @@
-import type { AppointmentStatusOption, AppointmentViewModel } from '../types'
+import type { AppointmentViewModel } from '../types'
 
 interface AppointmentCardProps {
   appointment: AppointmentViewModel
-  statusOptions: AppointmentStatusOption[]
   onEdit: (appointment: AppointmentViewModel) => void
-  onStatusChange: (appointmentId: number, statusId: number) => void
-  onCancel: (appointment: AppointmentViewModel) => void
-  onOpenClient: (clientId: number) => void
 }
 
 function formatTime(value: string): string {
@@ -30,50 +26,33 @@ function getStatusClass(statusId: number): string {
   }
 }
 
-export function AppointmentCard({
-  appointment,
-  statusOptions,
-  onEdit,
-  onStatusChange,
-  onCancel,
-  onOpenClient,
-}: AppointmentCardProps) {
+export function AppointmentCard({ appointment, onEdit }: AppointmentCardProps) {
   return (
-    <article className={`appointment-card ${getStatusClass(appointment.statusId)}`}>
+    <article
+      className={`appointment-card ${getStatusClass(appointment.statusId)}`}
+      role="button"
+      tabIndex={0}
+      aria-label={`Редагувати запис: ${appointment.clientName}`}
+      onClick={() => onEdit(appointment)}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          onEdit(appointment)
+        }
+      }}
+    >
       <div className="appointment-card__top">
         <strong className="appointment-card__time">
           {formatTime(appointment.startDate)} - {formatTime(appointment.endDate)}
         </strong>
         <span className="appointment-card__status-name">{appointment.statusName}</span>
       </div>
-      <div className="appointment-card__client">{appointment.clientName}</div>
+      <div className="appointment-card__client-block">
+        <div className="appointment-card__client">{appointment.clientName}</div>
+        {appointment.clientPhone ? <div className="appointment-card__phone">{appointment.clientPhone}</div> : null}
+      </div>
       <div className="appointment-card__service">{appointment.serviceName}</div>
       {appointment.note ? <p className="appointment-card__note">{appointment.note}</p> : null}
-
-      <div className="appointment-card__actions">
-        <button type="button" onClick={() => onEdit(appointment)}>
-          Ред.
-        </button>
-        <button type="button" onClick={() => onOpenClient(appointment.clientId)}>
-          Клієнт
-        </button>
-        <button type="button" onClick={() => onCancel(appointment)}>
-          Скас.
-        </button>
-      </div>
-
-      <label className="appointment-card__status">
-        <select
-          value={appointment.statusId}
-          onChange={(event) => onStatusChange(appointment.id, Number(event.target.value))}
-        >
-          {statusOptions.map((status) => (
-            <option key={status.id} value={status.id}>
-              {status.name}
-            </option>
-          ))}
-        </select>
-      </label>
     </article>
   )
 }

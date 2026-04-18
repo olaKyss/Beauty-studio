@@ -18,6 +18,14 @@ public class AppDbContext : DbContext
     public DbSet<Price> Prices => Set<Price>();
     public DbSet<Employee> Employees => Set<Employee>();
     public DbSet<Client> Clients => Set<Client>();
+    public DbSet<Tag> Tags => Set<Tag>();
+    public DbSet<ClientTag> ClientTags => Set<ClientTag>();
+    public DbSet<AppointmentTag> AppointmentTags => Set<AppointmentTag>();
+    public DbSet<Equipment> Equipment => Set<Equipment>();
+    public DbSet<AppointmentEquipment> AppointmentEquipment => Set<AppointmentEquipment>();
+    public DbSet<FiscalReceipt> FiscalReceipts => Set<FiscalReceipt>();
+    public DbSet<ClientLoyaltyAccount> ClientLoyaltyAccounts => Set<ClientLoyaltyAccount>();
+    public DbSet<LoyaltyTransaction> LoyaltyTransactions => Set<LoyaltyTransaction>();
     public DbSet<AppointmentStatus> AppointmentStatuses => Set<AppointmentStatus>();
     public DbSet<Appointment> Appointments => Set<Appointment>();
     public DbSet<Schedule> Schedules => Set<Schedule>();

@@ -20,6 +20,12 @@ public class ClientConfiguration : IEntityTypeConfiguration<Client>
             .IsRequired()
             .HasMaxLength(100);
 
+        builder.Property(c => c.Phone)
+            .HasMaxLength(30);
+
+        builder.HasIndex(c => c.Phone)
+            .IsUnique();
+
         builder.Property(c => c.ReferralSource)
             .HasMaxLength(200);
 

@@ -39,32 +39,38 @@ export function ScheduleToolbar({
 }: ScheduleToolbarProps) {
   return (
     <header className="schedule-toolbar">
-      <div className="schedule-toolbar__title">
-        <h1>Адмін - Розклад на день</h1>
-        <p>Календар записів по майстрах: час, статуси та швидке керування.</p>
-      </div>
+      <div className="schedule-toolbar__left">
+        <button type="button" className="schedule-toolbar__primary" onClick={onCreateClick}>
+          Новий запис
+        </button>
 
-      <div className="schedule-toolbar__actions">
+        <div className="schedule-toolbar__sep" aria-hidden />
+
         <div className="schedule-toolbar__date-nav">
-          <button type="button" onClick={onPrevDay}>
-            ←
+          <button type="button" className="schedule-toolbar__icon-btn" onClick={onPrevDay} aria-label="Попередній день">
+            ‹
           </button>
-          <label>
-            Дата
+
+          <label className="schedule-toolbar__date">
             <input
               type="date"
               value={selectedDate}
               onChange={(event) => onDateChange(event.target.value)}
+              aria-label="Дата"
             />
           </label>
-          <button type="button" onClick={onNextDay}>
-            →
+
+          <button type="button" className="schedule-toolbar__icon-btn" onClick={onNextDay} aria-label="Наступний день">
+            ›
           </button>
-          <button type="button" onClick={onToday}>
+
+          <button type="button" className="schedule-toolbar__today" onClick={onToday}>
             Сьогодні
           </button>
         </div>
+      </div>
 
+      <div className="schedule-toolbar__right">
         <label>
           Майстер
           <select value={selectedEmployeeId} onChange={(event) => onEmployeeChange(event.target.value)}>
@@ -88,10 +94,6 @@ export function ScheduleToolbar({
             ))}
           </select>
         </label>
-
-        <button type="button" onClick={onCreateClick}>
-          Новий запис
-        </button>
       </div>
     </header>
   )

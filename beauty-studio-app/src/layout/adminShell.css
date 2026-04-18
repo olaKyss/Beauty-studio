@@ -1,0 +1,119 @@
+.admin-sidebar__public-booking {
+  margin-top: 8px;
+  padding: 10px;
+  border: 1px solid #6b4a8f;
+  border-radius: 10px;
+  display: grid;
+  gap: 8px;
+}
+
+.admin-sidebar__public-booking-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #d8b4fe;
+}
+
+.admin-sidebar__public-booking-open {
+  font-size: 13px;
+  font-weight: 600;
+  color: #fef7ff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.admin-sidebar__public-booking-open:hover {
+  color: #ffffff;
+}
+
+.admin-sidebar__public-booking-copy {
+  border: 1px solid #7e5aa9;
+  border-radius: 8px;
+  background: #4c2f6f;
+  color: #f3e8ff;
+  padding: 8px 10px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.admin-sidebar__public-booking-copy:hover {
+  background: #5b3d82;
+}
+
+/* Верхня панель основної зони: завжди видно «Вийти» (на мобільному сайдбар зверху і футер губився) */
+.admin-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100vh;
+  background: #f6f3ff;
+}
+
+.admin-main__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 18px;
+  background: #ffffff;
+  border-bottom: 1px solid #e7ddff;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  box-shadow: 0 1px 0 rgba(139, 92, 246, 0.06);
+}
+
+.admin-main__bar-spacer {
+  flex: 1;
+}
+
+.admin-main__account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.admin-main__bar-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.admin-main__name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1e1b4b;
+}
+
+.admin-main__role {
+  font-size: 11px;
+  font-weight: 600;
+  color: #7c3aed;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.admin-main__logout {
+  flex-shrink: 0;
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid #c4b5fd;
+  background: #ffffff;
+  color: #5b21b6;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.admin-main__logout:hover {
+  background: #faf5ff;
+}
+
+.admin-main__body {
+  flex: 1;
+  min-width: 0;
+}

@@ -1,0 +1,261 @@
+.clients-page__toolbar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 12px 0 18px;
+}
+
+.clients-page__search {
+  flex: 1;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #7e5aa9;
+  background: #0f0b15;
+  color: #f3e8ff;
+}
+
+.clients-page__find {
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid #7e5aa9;
+  background: #4c2f6f;
+  color: #f3e8ff;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.clients-page__add {
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid #7e5aa9;
+  background: #4c2f6f;
+  color: #f3e8ff;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.clients-table-wrap {
+  overflow: auto;
+}
+
+.clients-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.clients-table th,
+.clients-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid rgba(126, 90, 169, 0.35);
+  text-align: left;
+}
+
+.clients-table__name {
+  background: transparent;
+  border: none;
+  color: #e9d5ff;
+  cursor: pointer;
+  font-weight: 700;
+  padding: 0;
+}
+
+.clients-table__open {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #7e5aa9;
+  background: #1a1026;
+  color: #f3e8ff;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.clients-page__empty {
+  margin-top: 14px;
+  color: rgba(233, 213, 255, 0.85);
+}
+
+/* Сторінка картки клієнта (create / edit) — у стилі модального профілю */
+.clients-card-page {
+  min-height: calc(100vh - 120px);
+}
+
+.clients-card-page__shell {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.clients-card-page__panel {
+  background: #ffffff;
+  border-radius: 14px;
+  border: 1px solid #e9d5ff;
+  box-shadow: 0 12px 40px rgba(59, 7, 100, 0.12);
+  padding: 22px 24px 26px;
+  color: #1f2937;
+}
+
+.clients-card-page__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #f3e8ff;
+}
+
+.clients-card-page__title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #1e1b4b;
+}
+
+.clients-card-page__subtitle {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: #7c3aed;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.clients-card-page__back {
+  flex-shrink: 0;
+  padding: 9px 16px;
+  border-radius: 8px;
+  border: 1px solid #ddd6fe;
+  background: #faf5ff;
+  color: #6d28d9;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.clients-card-page__back:hover {
+  background: #f3e8ff;
+  border-color: #c4b5fd;
+}
+
+.clients-card-page__alert {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #fecdd3;
+  background: #fff1f2;
+  color: #9f1239;
+  font-size: 15px;
+}
+
+.clients-card-page__loading {
+  margin-bottom: 14px;
+  padding: 12px;
+  text-align: center;
+  color: #7e22ce;
+  font-size: 14px;
+}
+
+.clients-card-form__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  margin-top: 4px;
+}
+
+@media (max-width: 640px) {
+  .clients-card-form__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.clients-card-form__grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #4c1d95;
+}
+
+.clients-card-form__grid input,
+.clients-card-form__grid textarea {
+  border: 1px solid #ddd6fe;
+  border-radius: 8px;
+  min-height: 38px;
+  padding: 8px 10px;
+  background: #ffffff;
+  color: #1f2937;
+  font-size: 14px;
+}
+
+.clients-card-form__grid textarea {
+  resize: vertical;
+  min-height: 96px;
+  line-height: 1.45;
+}
+
+.clients-card-form__grid input::placeholder,
+.clients-card-form__grid textarea::placeholder {
+  color: #a78bfa;
+}
+
+.clients-card-form__grid input:focus,
+.clients-card-form__grid textarea:focus {
+  outline: none;
+  border-color: #a855f7;
+  box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.18);
+}
+
+.clients-card-form__grid input[type='date'] {
+  color-scheme: light;
+}
+
+.clients-card-form__full {
+  grid-column: 1 / -1;
+}
+
+.clients-card-form__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid #f3e8ff;
+}
+
+.clients-card-form__btn {
+  min-width: 118px;
+  height: 38px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.clients-card-form__btn--ghost {
+  background: #ffffff;
+  border-color: #ddd6fe;
+  color: #6d28d9;
+}
+
+.clients-card-form__btn--ghost:hover:not(:disabled) {
+  background: #faf5ff;
+}
+
+.clients-card-form__btn--primary {
+  background: linear-gradient(90deg, #7c3aed 0%, #ec4899 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35);
+}
+
+.clients-card-form__btn--primary:hover:not(:disabled) {
+  filter: brightness(1.03);
+}
+
+.clients-card-form__btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+

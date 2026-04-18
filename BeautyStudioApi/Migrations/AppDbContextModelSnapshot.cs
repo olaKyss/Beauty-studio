@@ -38,6 +38,12 @@ namespace BeautyStudioApi.Migrations
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("GETDATE()");
 
+                    b.Property<decimal>("DiscountAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)")
+                        .HasDefaultValue(0m);
+
                     b.Property<int>("EmployeeId")
                         .HasColumnType("int");
 
@@ -57,6 +63,12 @@ namespace BeautyStudioApi.Migrations
                     b.Property<int>("StatusId")
                         .HasColumnType("int");
 
+                    b.Property<decimal>("TotalAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)")
+                        .HasDefaultValue(0m);
+
                     b.HasKey("Id");
 
                     b.HasIndex("ClientId");
@@ -68,6 +80,26 @@ namespace BeautyStudioApi.Migrations
                     b.HasIndex("StatusId");
 
                     b.ToTable("Appointments", (string)null);
+                });
+
+            modelBuilder.Entity("BeautyStudioApi.Entities.AppointmentEquipment", b =>
+                {
+                    b.Property<int>("AppointmentId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EquipmentId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Quantity")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
+                    b.HasKey("AppointmentId", "EquipmentId");
+
+                    b.HasIndex("EquipmentId");
+
+                    b.ToTable("AppointmentEquipment", (string)null);
                 });
 
             modelBuilder.Entity("BeautyStudioApi.Entities.AppointmentStatus", b =>
@@ -115,6 +147,21 @@ namespace BeautyStudioApi.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BeautyStudioApi.Entities.AppointmentTag", b =>
+                {
+                    b.Property<int>("AppointmentId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TagId")
+                        .HasColumnType("int");
+
+                    b.HasKey("AppointmentId", "TagId");
+
+                    b.HasIndex("TagId");
+
+                    b.ToTable("AppointmentTags", (string)null);
+                });
+
             modelBuilder.Entity("BeautyStudioApi.Entities.Client", b =>
                 {
                     b.Property<int>("Id")
@@ -140,13 +187,75 @@ namespace BeautyStudioApi.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<string>("Phone")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<string>("ReferralSource")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Phone")
+                        .IsUnique()
+                        .HasFilter("[Phone] IS NOT NULL");
+
                     b.ToTable("Clients", (string)null);
+                });
+
+            modelBuilder.Entity("BeautyStudioApi.Entities.ClientLoyaltyAccount", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("BonusBalance")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<int>("ClientId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("LastAccrualDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("LastRedemptionDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("PointsBalance")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TierName")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)")
+                        .HasDefaultValue("Standard");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClientId")
+                        .IsUnique();
+
+                    b.ToTable("ClientLoyaltyAccounts", (string)null);
+                });
+
+            modelBuilder.Entity("BeautyStudioApi.Entities.ClientTag", b =>
+                {
+                    b.Property<int>("ClientId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TagId")
+                        .HasColumnType("int");
+
+                    b.HasKey("ClientId", "TagId");
+
+                    b.HasIndex("TagId");
+
+                    b.ToTable("ClientTags", (string)null);
                 });
 
             modelBuilder.Entity("BeautyStudioApi.Entities.Employee", b =>
@@ -157,18 +266,48 @@ namespace BeautyStudioApi.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("EmployeeTypeId")
-                        .HasColumnType("int");
+                    b.Property<string>("FirstName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("IsBookable")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("JobTitle")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("LastName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("PhotoUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<int>("SalonId")
                         .HasColumnType("int");
 
-                    b.Property<int>("UserId")
+                    b.Property<string>("StaffKind")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int?>("UserId")
                         .HasColumnType("int");
 
-                    b.HasKey("Id");
+                    b.Property<string>("WorkEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
 
-                    b.HasIndex("EmployeeTypeId");
+                    b.HasKey("Id");
 
                     b.HasIndex("SalonId");
 
@@ -198,6 +337,121 @@ namespace BeautyStudioApi.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("EmployeeTypes", (string)null);
+                });
+
+            modelBuilder.Entity("BeautyStudioApi.Entities.Equipment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Equipment", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "Лампа"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "Фрезер"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Name = "Пінцет"
+                        });
+                });
+
+            modelBuilder.Entity("BeautyStudioApi.Entities.FiscalReceipt", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AppointmentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("FiscalNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<bool>("IsFiscalized")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("IssuedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PaymentMethod")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("ReceiptNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AppointmentId")
+                        .IsUnique();
+
+                    b.ToTable("FiscalReceipts", (string)null);
+                });
+
+            modelBuilder.Entity("BeautyStudioApi.Entities.LoyaltyTransaction", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("BonusDelta")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<int>("ClientLoyaltyAccountId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("PointsDelta")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClientLoyaltyAccountId", "CreatedAt");
+
+                    b.ToTable("LoyaltyTransactions", (string)null);
                 });
 
             modelBuilder.Entity("BeautyStudioApi.Entities.Price", b =>
@@ -329,6 +583,44 @@ namespace BeautyStudioApi.Migrations
                     b.ToTable("ServiceCategories", (string)null);
                 });
 
+            modelBuilder.Entity("BeautyStudioApi.Entities.Tag", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Tags", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "Новий"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "VIP"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Name = "Повернення"
+                        });
+                });
+
             modelBuilder.Entity("BeautyStudioApi.Entities.User", b =>
                 {
                     b.Property<int>("Id")
@@ -403,14 +695,76 @@ namespace BeautyStudioApi.Migrations
                     b.Navigation("Status");
                 });
 
-            modelBuilder.Entity("BeautyStudioApi.Entities.Employee", b =>
+            modelBuilder.Entity("BeautyStudioApi.Entities.AppointmentEquipment", b =>
                 {
-                    b.HasOne("BeautyStudioApi.Entities.EmployeeType", "EmployeeType")
-                        .WithMany("Employees")
-                        .HasForeignKey("EmployeeTypeId")
+                    b.HasOne("BeautyStudioApi.Entities.Appointment", "Appointment")
+                        .WithMany("AppointmentEquipmentItems")
+                        .HasForeignKey("AppointmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("BeautyStudioApi.Entities.Equipment", "Equipment")
+                        .WithMany("AppointmentEquipmentItems")
+                        .HasForeignKey("EquipmentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.Navigation("Appointment");
+
+                    b.Navigation("Equipment");
+                });
+
+            modelBuilder.Entity("BeautyStudioApi.Entities.AppointmentTag", b =>
+                {
+                    b.HasOne("BeautyStudioApi.Entities.Appointment", "Appointment")
+                        .WithMany("AppointmentTags")
+                        .HasForeignKey("AppointmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("BeautyStudioApi.Entities.Tag", "Tag")
+                        .WithMany("AppointmentTags")
+                        .HasForeignKey("TagId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Appointment");
+
+                    b.Navigation("Tag");
+                });
+
+            modelBuilder.Entity("BeautyStudioApi.Entities.ClientLoyaltyAccount", b =>
+                {
+                    b.HasOne("BeautyStudioApi.Entities.Client", "Client")
+                        .WithOne("LoyaltyAccount")
+                        .HasForeignKey("BeautyStudioApi.Entities.ClientLoyaltyAccount", "ClientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Client");
+                });
+
+            modelBuilder.Entity("BeautyStudioApi.Entities.ClientTag", b =>
+                {
+                    b.HasOne("BeautyStudioApi.Entities.Client", "Client")
+                        .WithMany("ClientTags")
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("BeautyStudioApi.Entities.Tag", "Tag")
+                        .WithMany("ClientTags")
+                        .HasForeignKey("TagId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Client");
+
+                    b.Navigation("Tag");
+                });
+
+            modelBuilder.Entity("BeautyStudioApi.Entities.Employee", b =>
+                {
                     b.HasOne("BeautyStudioApi.Entities.Salon", "Salon")
                         .WithMany("Employees")
                         .HasForeignKey("SalonId")
@@ -420,14 +774,33 @@ namespace BeautyStudioApi.Migrations
                     b.HasOne("BeautyStudioApi.Entities.User", "User")
                         .WithMany("Employees")
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("EmployeeType");
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Salon");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("BeautyStudioApi.Entities.FiscalReceipt", b =>
+                {
+                    b.HasOne("BeautyStudioApi.Entities.Appointment", "Appointment")
+                        .WithOne("FiscalReceipt")
+                        .HasForeignKey("BeautyStudioApi.Entities.FiscalReceipt", "AppointmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Appointment");
+                });
+
+            modelBuilder.Entity("BeautyStudioApi.Entities.LoyaltyTransaction", b =>
+                {
+                    b.HasOne("BeautyStudioApi.Entities.ClientLoyaltyAccount", "ClientLoyaltyAccount")
+                        .WithMany("Transactions")
+                        .HasForeignKey("ClientLoyaltyAccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ClientLoyaltyAccount");
                 });
 
             modelBuilder.Entity("BeautyStudioApi.Entities.Price", b =>
@@ -482,6 +855,15 @@ namespace BeautyStudioApi.Migrations
                     b.Navigation("ServiceCategory");
                 });
 
+            modelBuilder.Entity("BeautyStudioApi.Entities.Appointment", b =>
+                {
+                    b.Navigation("AppointmentEquipmentItems");
+
+                    b.Navigation("AppointmentTags");
+
+                    b.Navigation("FiscalReceipt");
+                });
+
             modelBuilder.Entity("BeautyStudioApi.Entities.AppointmentStatus", b =>
                 {
                     b.Navigation("Appointments");
@@ -490,6 +872,15 @@ namespace BeautyStudioApi.Migrations
             modelBuilder.Entity("BeautyStudioApi.Entities.Client", b =>
                 {
                     b.Navigation("Appointments");
+
+                    b.Navigation("ClientTags");
+
+                    b.Navigation("LoyaltyAccount");
+                });
+
+            modelBuilder.Entity("BeautyStudioApi.Entities.ClientLoyaltyAccount", b =>
+                {
+                    b.Navigation("Transactions");
                 });
 
             modelBuilder.Entity("BeautyStudioApi.Entities.Employee", b =>
@@ -501,9 +892,12 @@ namespace BeautyStudioApi.Migrations
 
             modelBuilder.Entity("BeautyStudioApi.Entities.EmployeeType", b =>
                 {
-                    b.Navigation("Employees");
-
                     b.Navigation("Prices");
+                });
+
+            modelBuilder.Entity("BeautyStudioApi.Entities.Equipment", b =>
+                {
+                    b.Navigation("AppointmentEquipmentItems");
                 });
 
             modelBuilder.Entity("BeautyStudioApi.Entities.Salon", b =>
@@ -521,6 +915,13 @@ namespace BeautyStudioApi.Migrations
             modelBuilder.Entity("BeautyStudioApi.Entities.ServiceCategory", b =>
                 {
                     b.Navigation("Services");
+                });
+
+            modelBuilder.Entity("BeautyStudioApi.Entities.Tag", b =>
+                {
+                    b.Navigation("AppointmentTags");
+
+                    b.Navigation("ClientTags");
                 });
 
             modelBuilder.Entity("BeautyStudioApi.Entities.User", b =>

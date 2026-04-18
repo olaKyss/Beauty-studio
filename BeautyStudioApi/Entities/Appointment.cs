@@ -20,6 +20,10 @@ public class Appointment
 
     public string? Note { get; set; }
 
+    public decimal TotalAmount { get; set; }
+
+    public decimal DiscountAmount { get; set; }
+
     public Client Client { get; set; } = null!;
 
     public Employee Employee { get; set; } = null!;
@@ -27,4 +31,10 @@ public class Appointment
     public Service Service { get; set; } = null!;
 
     public AppointmentStatus Status { get; set; } = null!;
+
+    public ICollection<AppointmentTag> AppointmentTags { get; set; } = new List<AppointmentTag>();
+
+    public ICollection<AppointmentEquipment> AppointmentEquipmentItems { get; set; } = new List<AppointmentEquipment>();
+
+    public FiscalReceipt? FiscalReceipt { get; set; }
 }

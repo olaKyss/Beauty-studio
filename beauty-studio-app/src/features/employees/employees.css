@@ -1,0 +1,172 @@
+.employees-page__add {
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 16px;
+  background: #facc15;
+  color: #111827;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.employees-page__toolbar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.employees-page__search {
+  flex: 1;
+  min-width: 200px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid #ddd6fe;
+  padding: 0 12px;
+}
+
+.employees-page__find {
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid #ddd6fe;
+  padding: 0 16px;
+  background: #faf5ff;
+  font-weight: 600;
+  cursor: pointer;
+  color: #5b21b6;
+}
+
+.employees-table-wrap {
+  border: 1px solid #e7ddff;
+  border-radius: 12px;
+  background: #fff;
+  overflow: auto;
+}
+
+.employees-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.employees-table th,
+.employees-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #f3e8ff;
+  text-align: left;
+  vertical-align: top;
+}
+
+.employees-table thead th {
+  background: #faf5ff;
+  font-weight: 700;
+  color: #4c1d95;
+}
+
+.employees-table__thumb {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid #e9d5ff;
+}
+
+.employees-table__thumb--empty {
+  display: grid;
+  place-items: center;
+  background: #ede9fe;
+  font-weight: 700;
+  color: #6d28d9;
+  font-size: 12px;
+}
+
+.employees-table__photo-cell {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.employees-table__photo-input {
+  display: none;
+}
+
+.employees-table__photo-btn {
+  font-size: 11px;
+  color: #7c3aed;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.employees-table__name {
+  border: 0;
+  background: none;
+  color: #2563eb;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  padding: 0;
+}
+
+.employees-table__contacts {
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.employees-table__danger {
+  border: 1px solid #fecdd3;
+  background: #fff1f2;
+  color: #9f1239;
+  border-radius: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.employees-page__empty {
+  padding: 16px;
+  color: #6b7280;
+}
+
+.admin-sidebar__date--inline {
+  margin: 0 0 10px;
+  max-width: 200px;
+}
+
+.employees-modal .modal__grid {
+  margin-top: 8px;
+}
+
+.employees-modal__hint {
+  margin: -4px 0 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f5f3ff;
+  border: 1px solid #e9d5ff;
+  color: #5b21b6;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.employees-modal__checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.employees-modal__login {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #ede9fe;
+}
+
+.employees-modal__error {
+  margin: 0 18px 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #fecdd3;
+  background: #fff1f2;
+  color: #9f1239;
+  font-size: 12px;
+  line-height: 1.4;
+}

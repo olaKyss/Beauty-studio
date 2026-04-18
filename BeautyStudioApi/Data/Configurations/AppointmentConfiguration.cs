@@ -28,6 +28,14 @@ public class AppointmentConfiguration : IEntityTypeConfiguration<Appointment>
         builder.Property(a => a.Note)
             .HasMaxLength(1000);
 
+        builder.Property(a => a.TotalAmount)
+            .HasPrecision(10, 2)
+            .HasDefaultValue(0m);
+
+        builder.Property(a => a.DiscountAmount)
+            .HasPrecision(10, 2)
+            .HasDefaultValue(0m);
+
         builder.HasOne(a => a.Client)
             .WithMany(c => c.Appointments)
             .HasForeignKey(a => a.ClientId)
