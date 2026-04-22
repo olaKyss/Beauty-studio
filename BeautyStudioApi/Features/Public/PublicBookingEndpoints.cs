@@ -1,4 +1,5 @@
 using System.Globalization;
+using BeautyStudioApi.Common;
 using BeautyStudioApi.Data;
 using BeautyStudioApi.Entities;
 using BeautyStudioApi.Features.Appointments;
@@ -291,15 +292,9 @@ public static class PublicBookingEndpoints
             return Results.BadRequest("First name or last name is too long.");
         }
 
-        if (string.IsNullOrWhiteSpace(body.Phone))
+        if (!UaPhoneNormalizer.TryNormalizeRequired(body.Phone, out var normalizedPhone, out var phoneError))
         {
-            return Results.BadRequest("Phone is required.");
-        }
-
-        var normalizedPhone = body.Phone.Trim();
-        if (normalizedPhone.Length > 30)
-        {
-            return Results.BadRequest("Phone is too long.");
+            return Results.BadRequest(phoneError);
         }
 
         var rows = await ServiceCatalogQueries.ListServicesWithPricesAsync(dbContext, null, take: 500);
@@ -323,7 +318,8 @@ public static class PublicBookingEndpoints
             DiscountAmount: 0,
             TagIds: null,
             Equipment: null,
-            FiscalReceipt: null);
+            FiscalReceipt: null,
+            ServiceLines: null);
 
         var validation = await AppointmentValidation.ValidateCreateOrUpdateAsync(
             appointmentRequest,
@@ -348,6 +344,17 @@ public static class PublicBookingEndpoints
             TotalAmount = priceRow.PriceFrom,
             DiscountAmount = 0
         };
+
+        AppointmentLineResolution.ReplaceLines(
+            entity,
+            [
+                new AppointmentLineResolution.Snapshot(
+                    body.ServiceId,
+                    1,
+                    priceRow.PriceFrom,
+                    priceRow.DurationMinutes,
+                    priceRow.PriceFrom),
+            ]);
 
         dbContext.Appointments.Add(entity);
         await dbContext.SaveChangesAsync();

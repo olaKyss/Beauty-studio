@@ -68,6 +68,9 @@ export function WorkSchedulePage() {
   const [listLoading, setListLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [togglingKey, setTogglingKey] = useState<string | null>(null)
+  const [isEmployeesOpen, setIsEmployeesOpen] = useState(false)
+  const [employeeQuery, setEmployeeQuery] = useState('')
+  const employeesDropdownRef = useRef<HTMLDivElement | null>(null)
 
   const fromDateRef = useRef(fromDate)
   const toDateRef = useRef(toDate)
@@ -103,9 +106,43 @@ export function WorkSchedulePage() {
     }
   }, [])
 
+  useEffect(() => {
+    if (!isEmployeesOpen) {
+      return
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsEmployeesOpen(false)
+      }
+    }
+    const onPointerDown = (e: PointerEvent) => {
+      const root = employeesDropdownRef.current
+      if (!root) {
+        return
+      }
+      if (e.target instanceof Node && !root.contains(e.target)) {
+        setIsEmployeesOpen(false)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('pointerdown', onPointerDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('pointerdown', onPointerDown)
+    }
+  }, [isEmployeesOpen])
+
   const selectedEmployees = useMemo(() => {
     return employees.filter((e) => selectedIds.has(e.id)).sort((a, b) => employeeDisplayName(a).localeCompare(employeeDisplayName(b)))
   }, [employees, selectedIds])
+
+  const filteredEmployees = useMemo(() => {
+    const q = employeeQuery.trim().toLowerCase()
+    if (!q) {
+      return employees
+    }
+    return employees.filter((e) => employeeDisplayName(e).toLowerCase().includes(q))
+  }, [employees, employeeQuery])
 
   const dates = useMemo(() => enumerateDatesInclusive(fromDate, toDate), [fromDate, toDate])
 
@@ -205,14 +242,6 @@ export function WorkSchedulePage() {
       </header>
 
       <div className="work-schedule-page">
-        <div className="work-schedule-page__intro">
-          <h1>Планування змін</h1>
-          <p>
-            Оберіть майстрів і період — зміни зберігаються зразу в одній базі з календарем записів, тому записи можна
-            створювати лише в межах робочих вікон.
-          </p>
-        </div>
-
         <div className="work-schedule-filters">
           <div className="work-schedule-filters__dates">
             <div className="work-schedule-filters__nav">
@@ -235,19 +264,79 @@ export function WorkSchedulePage() {
 
           <div className="work-schedule-employees">
             <div className="work-schedule-employees__label">Майстри (можна кілька)</div>
-            <div className="work-schedule-employees__list">
-              {listLoading ? (
-                <span>Завантаження...</span>
-              ) : employees.length === 0 ? (
-                <span>Немає доступних майстрів для запису.</span>
-              ) : (
-                employees.map((e) => (
-                  <label key={e.id} className="work-schedule-employees__row">
-                    <input type="checkbox" checked={selectedIds.has(e.id)} onChange={() => toggleEmployee(e.id)} />
-                    <span>{employeeDisplayName(e)}</span>
-                  </label>
-                ))
-              )}
+            <div className="work-schedule-employees__dropdown" ref={employeesDropdownRef}>
+              <button
+                type="button"
+                className="work-schedule-employees__trigger"
+                onClick={() => setIsEmployeesOpen((v) => !v)}
+                aria-haspopup="dialog"
+                aria-expanded={isEmployeesOpen}
+                disabled={listLoading || employees.length === 0}
+              >
+                {listLoading
+                  ? 'Завантаження...'
+                  : employees.length === 0
+                    ? 'Немає доступних майстрів'
+                    : selectedIds.size === 0
+                      ? 'Оберіть майстрів'
+                      : `Вибрано: ${selectedIds.size}`}
+                <span className="work-schedule-employees__chevron" aria-hidden>
+                  ▾
+                </span>
+              </button>
+
+              {isEmployeesOpen ? (
+                <div className="work-schedule-employees__popover" role="dialog" aria-label="Вибір майстрів">
+                  <div className="work-schedule-employees__search">
+                    <input
+                      type="text"
+                      placeholder="Пошук майстра..."
+                      value={employeeQuery}
+                      onChange={(e) => setEmployeeQuery(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="work-schedule-employees__list">
+                    {filteredEmployees.length === 0 ? (
+                      <div className="work-schedule-employees__empty">Нічого не знайдено.</div>
+                    ) : (
+                      filteredEmployees.map((e) => (
+                        <label key={e.id} className="work-schedule-employees__row">
+                          <input type="checkbox" checked={selectedIds.has(e.id)} onChange={() => toggleEmployee(e.id)} />
+                          <span>{employeeDisplayName(e)}</span>
+                        </label>
+                      ))
+                    )}
+                  </div>
+
+                  <div className="work-schedule-employees__footer">
+                    <div className="work-schedule-employees__count">Вибрано: {selectedIds.size}</div>
+                    <button type="button" className="work-schedule-employees__done" onClick={() => setIsEmployeesOpen(false)}>
+                      Готово
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+
+              {selectedEmployees.length > 0 ? (
+                <div className="work-schedule-employees__chips" aria-label="Обрані майстри">
+                  {selectedEmployees.slice(0, 4).map((e) => (
+                    <button
+                      key={e.id}
+                      type="button"
+                      className="work-schedule-employees__chip"
+                      onClick={() => toggleEmployee(e.id)}
+                      title="Прибрати з вибору"
+                    >
+                      {employeeDisplayName(e)}
+                      <span aria-hidden> ×</span>
+                    </button>
+                  ))}
+                  {selectedEmployees.length > 4 ? (
+                    <div className="work-schedule-employees__more">+{selectedEmployees.length - 4}</div>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           </div>
 

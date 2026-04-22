@@ -1,3 +1,4 @@
+import { appointmentLineTotal } from '../appointmentMoney'
 import type { AppointmentViewModel } from '../types'
 
 interface AppointmentCardProps {
@@ -27,6 +28,8 @@ function getStatusClass(statusId: number): string {
 }
 
 export function AppointmentCard({ appointment, onEdit }: AppointmentCardProps) {
+  const lineTotal = appointmentLineTotal(appointment)
+
   return (
     <article
       className={`appointment-card ${getStatusClass(appointment.statusId)}`}
@@ -45,7 +48,10 @@ export function AppointmentCard({ appointment, onEdit }: AppointmentCardProps) {
         <strong className="appointment-card__time">
           {formatTime(appointment.startDate)} - {formatTime(appointment.endDate)}
         </strong>
-        <span className="appointment-card__status-name">{appointment.statusName}</span>
+        <div className="appointment-card__top-right">
+          <span className="appointment-card__status-name">{appointment.statusName}</span>
+          <span className="appointment-card__amount">{lineTotal.toFixed(2)} ₴</span>
+        </div>
       </div>
       <div className="appointment-card__client-block">
         <div className="appointment-card__client">{appointment.clientName}</div>

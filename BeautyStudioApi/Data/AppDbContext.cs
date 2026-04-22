@@ -28,6 +28,7 @@ public class AppDbContext : DbContext
     public DbSet<LoyaltyTransaction> LoyaltyTransactions => Set<LoyaltyTransaction>();
     public DbSet<AppointmentStatus> AppointmentStatuses => Set<AppointmentStatus>();
     public DbSet<Appointment> Appointments => Set<Appointment>();
+    public DbSet<AppointmentServiceLine> AppointmentServiceLines => Set<AppointmentServiceLine>();
     public DbSet<Schedule> Schedules => Set<Schedule>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

@@ -1,7 +1,26 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { listClients, type ClientListItem } from './api'
+import { formatUaPhoneInput } from '../../utils/uaPhone'
 import './clients.css'
+
+function formatLastAppointment(iso: string | null, serviceName: string | null): string {
+  if (!iso) {
+    return '—'
+  }
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) {
+    return '—'
+  }
+  const when = d.toLocaleString('uk-UA', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+  return serviceName ? `${when} · ${serviceName}` : when
+}
 
 export function ClientsPage() {
   const navigate = useNavigate()
@@ -62,7 +81,7 @@ export function ClientsPage() {
                 <th>Клієнт</th>
                 <th>Телефон</th>
                 <th>Дата народження</th>
-                <th />
+                <th>Останній запис</th>
               </tr>
             </thead>
             <tbody>
@@ -73,12 +92,10 @@ export function ClientsPage() {
                       {row.firstName} {row.lastName}
                     </button>
                   </td>
-                  <td>{row.phone ?? '—'}</td>
+                  <td>{row.phone ? formatUaPhoneInput(row.phone) : '—'}</td>
                   <td>{row.birthDate ?? '—'}</td>
-                  <td>
-                    <button type="button" className="clients-table__open" onClick={() => navigate(`/clients/${row.id}`)}>
-                      Картка
-                    </button>
+                  <td className="clients-table__last-appt">
+                    {formatLastAppointment(row.lastAppointmentStartDate, row.lastAppointmentServiceName)}
                   </td>
                 </tr>
               ))}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { CalendarClock, CalendarDays, Scissors, UserCog, Users } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
 import type { AuthSession } from '../features/auth/types'
 import { getBookingMeta } from '../features/public-booking/api'
@@ -161,18 +162,21 @@ export function AdminShell({ session, onLogout }: AdminShellProps) {
               to="/schedule"
               className={({ isActive }) => `admin-sidebar__menu-item${isActive ? ' is-active' : ''}`}
             >
+              <CalendarDays className="admin-sidebar__menu-icon" aria-hidden />
               Календар
             </NavLink>
             <NavLink
               to="/work-schedule"
               className={({ isActive }) => `admin-sidebar__menu-item${isActive ? ' is-active' : ''}`}
             >
+              <CalendarClock className="admin-sidebar__menu-icon" aria-hidden />
               Графік роботи
             </NavLink>
             <NavLink
               to="/clients"
               className={({ isActive }) => `admin-sidebar__menu-item${isActive ? ' is-active' : ''}`}
             >
+              <Users className="admin-sidebar__menu-icon" aria-hidden />
               Клієнти
             </NavLink>
             {canManageDirectory ? (
@@ -180,6 +184,7 @@ export function AdminShell({ session, onLogout }: AdminShellProps) {
                 to="/employees"
                 className={({ isActive }) => `admin-sidebar__menu-item${isActive ? ' is-active' : ''}`}
               >
+                <UserCog className="admin-sidebar__menu-icon" aria-hidden />
                 Співробітники
               </NavLink>
             ) : null}
@@ -189,6 +194,7 @@ export function AdminShell({ session, onLogout }: AdminShellProps) {
                 to="/services"
                 className={({ isActive }) => `admin-sidebar__menu-item${isActive ? ' is-active' : ''}`}
               >
+                <Scissors className="admin-sidebar__menu-icon" aria-hidden />
                 Послуги
               </NavLink>
             ) : null}

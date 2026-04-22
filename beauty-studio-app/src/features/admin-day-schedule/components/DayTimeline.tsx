@@ -201,34 +201,38 @@ export function DayTimeline({
         <div className="day-board__masters">
           {employees.length === 0 ? (
             <div className="day-board__master-title">
-              <strong>Немає майстрів для відображення</strong>
-              <span>Зміни фільтр або обери іншу дату</span>
+              <div className="day-board__master-title-main">
+                <strong>Немає майстрів для відображення</strong>
+                <span>Зміни фільтр або обери іншу дату</span>
+              </div>
             </div>
           ) : (
             employees.map((employee) => (
               <div key={employee.id} className="day-board__master-title">
-                <button
-                  type="button"
-                  className="day-board__master-name"
-                  onClick={() => onEditWorkWindow?.(employee.id)}
-                  title="Натисніть, щоб змінити час роботи"
-                >
-                  {employee.name}
-                </button>
-                {employee.workStart && employee.workEnd ? (
-                  <span>
-                    {employee.workStart} - {employee.workEnd}
-                  </span>
-                ) : (
-                  <span>Графік не задано</span>
-                )}
-                {employee.breakStart && employee.breakEnd ? (
-                  <span>
-                    Перерва: {employee.breakStart} - {employee.breakEnd}
-                  </span>
-                ) : null}
-                <span className="day-board__master-total">
-                  Усього: {((totalsByEmployee?.[employee.id] ?? 0) as number).toFixed(2)}
+                <div className="day-board__master-title-main">
+                  <button
+                    type="button"
+                    className="day-board__master-name"
+                    onClick={() => onEditWorkWindow?.(employee.id)}
+                    title="Натисніть, щоб змінити час роботи"
+                  >
+                    {employee.name}
+                  </button>
+                  {employee.workStart && employee.workEnd ? (
+                    <span>
+                      {employee.workStart} - {employee.workEnd}
+                    </span>
+                  ) : (
+                    <span>Графік не задано</span>
+                  )}
+                  {employee.breakStart && employee.breakEnd ? (
+                    <span>
+                      Перерва: {employee.breakStart} - {employee.breakEnd}
+                    </span>
+                  ) : null}
+                </div>
+                <span className="day-board__master-total" title="Сума записів за день">
+                  {((totalsByEmployee?.[employee.id] ?? 0) as number).toFixed(2)} ₴
                 </span>
               </div>
             ))
@@ -334,7 +338,7 @@ export function DayTimeline({
         </div>
       </div>
 
-      <div className="day-board__grand-total">Загалом за день: {(totalAll ?? 0).toFixed(2)}</div>
+      <div className="day-board__grand-total">Загалом за день: {(totalAll ?? 0).toFixed(2)} ₴</div>
     </section>
   )
 }

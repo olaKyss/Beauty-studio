@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import type { ClientQuickView } from '../types'
+import { formatUaPhoneInput } from '../../../utils/uaPhone'
 
 interface ClientQuickViewModalProps {
   client: ClientQuickView | null
@@ -33,44 +34,21 @@ export function ClientQuickViewModal({
   onEdit,
   stacked,
 }: ClientQuickViewModalProps) {
-  const [historyFilter, setHistoryFilter] = useState<'all' | 'appointments' | 'sales'>('all')
   const historyItems = useMemo(() => {
     if (!client) {
       return []
     }
 
-    if (historyFilter === 'sales') {
-      return client.latestSales.map((item) => ({
-        rowKey: `s-${item.id}`,
-        title: item.title,
-        subtitle: formatDateTime(item.saleDate),
-        amount: item.amount,
-        isCancelledAppointment: false,
+    return [...client.latestAppointments]
+      .sort((a, b) => b.startDate.localeCompare(a.startDate))
+      .map((item) => ({
+        rowKey: `a-${item.id}`,
+        title: item.serviceName,
+        subtitle: `${formatDateTime(item.startDate)} · ${item.employeeName}`,
+        amount: item.totalAmount,
+        isCancelledAppointment: item.statusName === 'Скасовано',
       }))
-    }
-
-    const appointments = client.latestAppointments.map((item) => ({
-      rowKey: `a-${item.id}`,
-      title: item.serviceName,
-      subtitle: `${formatDateTime(item.startDate)} · ${item.employeeName}`,
-      amount: item.totalAmount,
-      isCancelledAppointment: item.statusName === 'Скасовано',
-    }))
-
-    if (historyFilter === 'appointments') {
-      return appointments
-    }
-
-    const sales = client.latestSales.map((item) => ({
-      rowKey: `s-${item.id}`,
-      title: item.title,
-      subtitle: formatDateTime(item.saleDate),
-      amount: item.amount,
-      isCancelledAppointment: false,
-    }))
-
-    return [...appointments, ...sales].sort((a, b) => b.subtitle.localeCompare(a.subtitle))
-  }, [client, historyFilter])
+  }, [client])
 
   return (
     <div className={`modal-backdrop${stacked ? ' modal-backdrop--stacked' : ''}`}>
@@ -111,15 +89,11 @@ export function ClientQuickViewModal({
               </div>
               <div>
                 <dt>Телефон</dt>
-                <dd>{client?.phone ?? '—'}</dd>
+                <dd>{client?.phone ? formatUaPhoneInput(client.phone) : '—'}</dd>
               </div>
               <div>
                 <dt>День народження</dt>
                 <dd>{client?.birthDate ?? '—'}</dd>
-              </div>
-              <div>
-                <dt>Звідки дізнався(-лася)</dt>
-                <dd>{client?.referralSource ?? '—'}</dd>
               </div>
               <div>
                 <dt>Примітки</dt>
@@ -129,38 +103,12 @@ export function ClientQuickViewModal({
           </aside>
 
           <section className="client-quick-view__history">
-            <div className="client-quick-view__subtab-row">
-              <button
-                type="button"
-                className={historyFilter === 'all' ? 'is-active' : ''}
-                onClick={() => setHistoryFilter('all')}
-              >
-                Вся історія
-              </button>
-              <button
-                type="button"
-                className={historyFilter === 'appointments' ? 'is-active' : ''}
-                onClick={() => setHistoryFilter('appointments')}
-              >
-                Записи
-              </button>
-              <button
-                type="button"
-                className={historyFilter === 'sales' ? 'is-active' : ''}
-                onClick={() => setHistoryFilter('sales')}
-              >
-                Продажі
-              </button>
-            </div>
+            <h3 className="client-quick-view__history-heading">Записи</h3>
 
             <div className="client-quick-view__kpi">
               <div>
                 <strong>{client?.salesAggregates.appointmentsCount ?? 0}</strong>
                 <span>Записів</span>
-              </div>
-              <div>
-                <strong>{client?.salesAggregates.salesCount ?? 0}</strong>
-                <span>Продажів</span>
               </div>
               <div>
                 <strong>{formatMoney(client?.salesAggregates.totalPaid ?? 0)}</strong>

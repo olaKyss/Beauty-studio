@@ -7,6 +7,7 @@ import {
 } from '../api'
 import type { AppointmentDraft, AppointmentStatusOption } from '../types'
 import { lookupClientByPhone } from '../../clients/api'
+import { formatUaPhoneInput, isCompleteUaPhone } from '../../../utils/uaPhone'
 
 interface CreateEditAppointmentModalProps {
   mode: 'create' | 'edit'
@@ -147,6 +148,11 @@ export function CreateEditAppointmentModal({
   const [lookupsLoading, setLookupsLoading] = useState(true)
   const [lookupsError, setLookupsError] = useState<string | null>(null)
 
+  const [bulkPickerOpen, setBulkPickerOpen] = useState(false)
+  const [bulkSearch, setBulkSearch] = useState('')
+  const [bulkSelectedIds, setBulkSelectedIds] = useState<number[]>([])
+  const bulkPickerWrapRef = useRef<HTMLDivElement | null>(null)
+
   const title =
     mode === 'create'
       ? 'Запис'
@@ -164,6 +170,22 @@ export function CreateEditAppointmentModal({
   useEffect(() => {
     draftRef.current = draft
   }, [draft])
+
+  useEffect(() => {
+    if (!bulkPickerOpen) {
+      return
+    }
+    const onDocMouseDown = (e: MouseEvent): void => {
+      const wrap = bulkPickerWrapRef.current
+      if (wrap && !wrap.contains(e.target as Node)) {
+        setBulkPickerOpen(false)
+        setBulkSearch('')
+        setBulkSelectedIds([])
+      }
+    }
+    document.addEventListener('mousedown', onDocMouseDown)
+    return () => document.removeEventListener('mousedown', onDocMouseDown)
+  }, [bulkPickerOpen])
 
   useEffect(() => {
     let cancelled = false
@@ -197,7 +219,7 @@ export function CreateEditAppointmentModal({
       return
     }
 
-    setPhoneInput(initialClientPhone ?? '')
+    setPhoneInput(formatUaPhoneInput(initialClientPhone ?? ''))
     setLookupState('idle')
     setLookupClientName(null)
     setLookupError(null)
@@ -208,17 +230,14 @@ export function CreateEditAppointmentModal({
       return
     }
 
-    const normalized = phoneInput.trim()
-    if (!normalized) {
+    const formatted = formatUaPhoneInput(phoneInput)
+    if (!formatted || !isCompleteUaPhone(formatted)) {
       setLookupState('idle')
       setLookupClientName(null)
       setLookupError(null)
-      return
-    }
-
-    if (draft.clientId != null) {
-      setLookupState('found')
-      setLookupError(null)
+      if (draftRef.current.clientId != null) {
+        onChange({ ...draftRef.current, clientId: null })
+      }
       return
     }
 
@@ -230,7 +249,7 @@ export function CreateEditAppointmentModal({
       setLookupError(null)
 
       try {
-        const found = await lookupClientByPhone(normalized)
+        const found = await lookupClientByPhone(formatted)
         if (requestId !== lookupRequestIdRef.current) {
           return
         }
@@ -261,32 +280,38 @@ export function CreateEditAppointmentModal({
     }, 600)
 
     return () => window.clearTimeout(timer)
-  }, [draft.clientId, mode, onChange, phoneInput])
+  }, [mode, onChange, phoneInput])
 
   const serviceById = useMemo(() => new Map(services.map((s) => [s.id, s])), [services])
 
-  const selectedService = serviceById.get(draft.serviceId)
-  const baseAmount = selectedService ? selectedService.priceFrom : draft.totalAmount
+  const bulkFilteredServices = useMemo(() => {
+    const q = bulkSearch.trim().toLowerCase()
+    if (!q) {
+      return services
+    }
+    return services.filter((s) => s.name.toLowerCase().includes(q))
+  }, [services, bulkSearch])
+
+  const lineDetails = useMemo(() => {
+    return draft.serviceLines.map((line) => {
+      const s = serviceById.get(line.serviceId)
+      const qty = Math.max(1, line.quantity)
+      return {
+        serviceId: line.serviceId,
+        quantity: qty,
+        service: s,
+        lineTotal: s ? s.priceFrom * qty : 0,
+        durationPart: s ? s.durationMinutes * qty : 0,
+      }
+    })
+  }, [draft.serviceLines, serviceById])
+
+  const baseAmount = useMemo(() => lineDetails.reduce((sum, row) => sum + row.lineTotal, 0), [lineDetails])
   const finalAmount = useMemo(() => Math.max(0, baseAmount - draft.discountAmount), [baseAmount, draft.discountAmount])
 
-  const applyServiceChoice = (serviceId: number): void => {
-    const s = serviceById.get(serviceId)
-    const current = draftRef.current
-    if (!s) {
-      onChange({ ...current, serviceId })
-      return
-    }
-    onChange({
-      ...current,
-      serviceId,
-      totalAmount: s.priceFrom,
-      endDate: addMinutesToDatetimeLocal(current.startDate, s.durationMinutes),
-    })
-  }
-
   const onStartChange = (startDate: string): void => {
-    const s = serviceById.get(draft.serviceId)
-    const endDate = s ? addMinutesToDatetimeLocal(startDate, s.durationMinutes) : draft.endDate
+    const minutes = lineDetails.reduce((sum, row) => sum + row.durationPart, 0)
+    const endDate = minutes > 0 ? addMinutesToDatetimeLocal(startDate, minutes) : draft.endDate
     onChange({ ...draft, startDate, endDate })
   }
 
@@ -294,45 +319,110 @@ export function CreateEditAppointmentModal({
     if (services.length === 0) {
       return
     }
-    const s = serviceById.get(draft.serviceId)
-    if (!s) {
-      return
-    }
+    const map = new Map(services.map((s) => [s.id, s]))
     const current = draftRef.current
-    const newEnd = addMinutesToDatetimeLocal(current.startDate, s.durationMinutes)
-    let discount = current.discountAmount
-    if (discount > s.priceFrom) {
-      discount = s.priceFrom
-    }
-    const totalMatch = Math.abs(current.totalAmount - s.priceFrom) < 0.005
-    const endMatch =
-      Math.abs(new Date(current.endDate).getTime() - new Date(newEnd).getTime()) < 60_000
-    const discountMatch = current.discountAmount === discount
-    if (!totalMatch || !endMatch || !discountMatch) {
+    let lines = current.serviceLines.map((l) => ({ ...l, quantity: Math.max(1, Math.floor(l.quantity) || 1) }))
+
+    if (lines.length === 0) {
+      const first = services[0]
       onChange({
         ...current,
-        totalAmount: s.priceFrom,
+        serviceLines: [{ serviceId: first.id, quantity: 1 }],
+        serviceId: first.id,
+        totalAmount: first.priceFrom,
+        endDate: addMinutesToDatetimeLocal(current.startDate, first.durationMinutes),
+        discountAmount: Math.min(current.discountAmount, first.priceFrom),
+      })
+      return
+    }
+
+    let linesMutated = false
+    lines = lines.map((l) => {
+      if (map.has(l.serviceId)) {
+        return l
+      }
+      linesMutated = true
+      return { serviceId: services[0].id, quantity: l.quantity }
+    })
+
+    let total = 0
+    let minutes = 0
+    for (const l of lines) {
+      const s = map.get(l.serviceId)
+      if (!s) {
+        return
+      }
+      total += s.priceFrom * l.quantity
+      minutes += s.durationMinutes * l.quantity
+    }
+
+    const newEnd = addMinutesToDatetimeLocal(current.startDate, minutes)
+    const sid0 = lines[0].serviceId
+    let discount = current.discountAmount
+    if (discount > total) {
+      discount = total
+    }
+
+    const linesJson = JSON.stringify(lines)
+    const prevJson = JSON.stringify(current.serviceLines)
+    const serviceLinesChanged = linesMutated || linesJson !== prevJson
+    const needUpdate =
+      serviceLinesChanged ||
+      Math.abs(current.totalAmount - total) > 0.005 ||
+      current.endDate !== newEnd ||
+      current.serviceId !== sid0 ||
+      current.discountAmount !== discount
+
+    if (needUpdate) {
+      onChange({
+        ...current,
+        serviceLines: lines,
+        totalAmount: total,
         endDate: newEnd,
+        serviceId: sid0,
         discountAmount: discount,
       })
     }
-  }, [draft.serviceId, draft.startDate, services, serviceById, onChange])
+  }, [services, draft.serviceLines, draft.startDate, onChange])
 
-  useEffect(() => {
-    if (mode !== 'create' || services.length === 0) {
+  const updateServiceLine = (index: number, patch: Partial<{ serviceId: number; quantity: number }>): void => {
+    const next = draft.serviceLines.map((l, i) => (i === index ? { ...l, ...patch } : l))
+    onChange({ ...draft, serviceLines: next })
+  }
+
+  const toggleBulkServiceId = (serviceId: number): void => {
+    setBulkSelectedIds((prev) => (prev.includes(serviceId) ? prev.filter((id) => id !== serviceId) : [...prev, serviceId]))
+  }
+
+  const applyBulkServices = (mode: 'append' | 'replace'): void => {
+    if (bulkSelectedIds.length === 0 || services.length === 0) {
       return
     }
-    const valid = services.some((s) => s.id === draft.serviceId)
-    if (!valid) {
-      const first = services[0]
-      onChange({
-        ...draftRef.current,
-        serviceId: first.id,
-        totalAmount: first.priceFrom,
-        endDate: addMinutesToDatetimeLocal(draftRef.current.startDate, first.durationMinutes),
-      })
+    const newLines = bulkSelectedIds.map((serviceId) => ({ serviceId, quantity: 1 }))
+    onChange({
+      ...draft,
+      serviceLines: mode === 'replace' ? newLines : [...draft.serviceLines, ...newLines],
+    })
+    setBulkSelectedIds([])
+    setBulkSearch('')
+    setBulkPickerOpen(false)
+  }
+
+  const closeBulkPicker = (): void => {
+    setBulkPickerOpen(false)
+    setBulkSearch('')
+    setBulkSelectedIds([])
+  }
+
+  const removeServiceLine = (index: number): void => {
+    if (draft.serviceLines.length <= 1) {
+      return
     }
-  }, [services, mode, draft.serviceId, onChange])
+    onChange({
+      ...draft,
+      serviceLines: draft.serviceLines.filter((_, i) => i !== index),
+    })
+  }
 
   useEffect(() => {
     if (employees.length === 0) {
@@ -351,6 +441,7 @@ export function CreateEditAppointmentModal({
     clientId: number | null
     discountAmount: number
     totalAmount: number
+    serviceLines: string
   } | null>(null)
   useEffect(() => {
     const cur = {
@@ -360,6 +451,7 @@ export function CreateEditAppointmentModal({
       clientId: draft.clientId,
       discountAmount: draft.discountAmount,
       totalAmount: draft.totalAmount,
+      serviceLines: JSON.stringify(draft.serviceLines),
     }
     if (prevSaveRelevant.current === null) {
       prevSaveRelevant.current = cur
@@ -372,7 +464,8 @@ export function CreateEditAppointmentModal({
       p.employeeId !== cur.employeeId ||
       p.clientId !== cur.clientId ||
       p.discountAmount !== cur.discountAmount ||
-      p.totalAmount !== cur.totalAmount
+      p.totalAmount !== cur.totalAmount ||
+      p.serviceLines !== cur.serviceLines
     ) {
       onClearSaveError?.()
     }
@@ -384,6 +477,7 @@ export function CreateEditAppointmentModal({
     draft.clientId,
     draft.discountAmount,
     draft.totalAmount,
+    draft.serviceLines,
     onClearSaveError,
   ])
 
@@ -443,14 +537,14 @@ export function CreateEditAppointmentModal({
                     className="appointment-modal__search-input"
                     value={phoneInput}
                     onChange={(event) => {
-                      const next = event.target.value
+                      const next = formatUaPhoneInput(event.target.value)
                       setPhoneInput(next)
                       setLookupState('idle')
                       setLookupClientName(null)
                       setLookupError(null)
                       onChange({ ...draftRef.current, clientId: null })
                     }}
-                    placeholder="Пошук…"
+                    placeholder="+380 XX XXX XX XX"
                     autoComplete="tel"
                   />
                 </div>
@@ -458,8 +552,8 @@ export function CreateEditAppointmentModal({
                   <button
                     type="button"
                     className="appointment-modal__btn-new-client"
-                    onClick={() => onAddClient(phoneInput.trim())}
-                    disabled={!phoneInput.trim()}
+                    onClick={() => onAddClient(formatUaPhoneInput(phoneInput))}
+                    disabled={!isCompleteUaPhone(formatUaPhoneInput(phoneInput))}
                   >
                     Новий
                   </button>
@@ -526,56 +620,164 @@ export function CreateEditAppointmentModal({
 
           {!lookupsLoading && !lookupsError ? (
             <>
-              <div className="appointment-modal__services-fields">
-                <label className="appointment-modal__field-block">
-                  <span className="appointment-modal__field-label">Послуга</span>
-                  <select
-                    value={draft.serviceId}
-                    onChange={(event) => applyServiceChoice(Number(event.target.value))}
-                    disabled={services.length === 0}
-                  >
-                    {services.length === 0 ? <option value={0}>Немає послуг</option> : null}
-                    {services.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name} ({s.durationMinutes} хв, {s.priceFrom.toFixed(2)}₴)
-                      </option>
-                    ))}
-                  </select>
-                </label>
+              <label className="appointment-modal__field-block appointment-modal__field-block--full">
+                <span className="appointment-modal__field-label">Майстер</span>
+                <select
+                  value={draft.employeeId}
+                  onChange={(event) => onChange({ ...draft, employeeId: Number(event.target.value) })}
+                  disabled={employees.length === 0}
+                >
+                  {employees.length === 0 ? <option value={0}>Немає майстрів</option> : null}
+                  {employees.map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {employeeLabel(e)}
+                    </option>
+                  ))}
+                </select>
+              </label>
 
-                <label className="appointment-modal__field-block">
-                  <span className="appointment-modal__field-label">Майстер</span>
-                  <select
-                    value={draft.employeeId}
-                    onChange={(event) => onChange({ ...draft, employeeId: Number(event.target.value) })}
-                    disabled={employees.length === 0}
-                  >
-                    {employees.length === 0 ? <option value={0}>Немає майстрів</option> : null}
-                    {employees.map((e) => (
-                      <option key={e.id} value={e.id}>
-                        {employeeLabel(e)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+              <div className="appointment-modal__service-lines">
+                {draft.serviceLines.map((line, index) => (
+                  <div key={`svc-line-${index}`} className="appointment-modal__service-line">
+                    <label className="appointment-modal__field-block appointment-modal__service-line-service">
+                      <span className="appointment-modal__field-label">Послуга {draft.serviceLines.length > 1 ? `#${index + 1}` : ''}</span>
+                      <select
+                        value={line.serviceId}
+                        onChange={(event) => updateServiceLine(index, { serviceId: Number(event.target.value) })}
+                        disabled={services.length === 0}
+                      >
+                        {services.length === 0 ? <option value={0}>Немає послуг</option> : null}
+                        {services.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.name} ({s.durationMinutes} хв, {s.priceFrom.toFixed(2)}₴)
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="appointment-modal__field-block appointment-modal__service-line-qty">
+                      <span className="appointment-modal__field-label">Кількість</span>
+                      <input
+                        type="number"
+                        min={1}
+                        step={1}
+                        value={line.quantity}
+                        onChange={(event) =>
+                          updateServiceLine(index, { quantity: Math.max(1, Math.floor(Number(event.target.value)) || 1) })
+                        }
+                      />
+                    </label>
+                    {draft.serviceLines.length > 1 ? (
+                      <button
+                        type="button"
+                        className="appointment-modal__remove-service-line"
+                        onClick={() => removeServiceLine(index)}
+                        aria-label="Прибрати послугу"
+                      >
+                        ×
+                      </button>
+                    ) : null}
+                  </div>
+                ))}
               </div>
 
-              {selectedService ? (
+              {lineDetails.length > 0 ? (
                 <div className="appointment-modal__mini-table">
                   <div className="appointment-modal__mini-cols-head" aria-hidden>
+                    <span>Послуга</span>
                     <span>Час</span>
                     <span>Кіл.</span>
-                    <span>Ціна</span>
                     <span>Всього</span>
                   </div>
-                  <div className="appointment-modal__mini-cols-row">
-                    <span>{selectedService.durationMinutes} хв</span>
-                    <span>1</span>
-                    <span>{baseAmount.toFixed(2)}₴</span>
-                    <span className="appointment-modal__mini-cols-total">{finalAmount.toFixed(2)}₴</span>
-                  </div>
+                  {lineDetails.map((row, idx) => (
+                    <div key={`mini-${row.serviceId}-${idx}`} className="appointment-modal__mini-cols-row">
+                      <span>{row.service?.name ?? '—'}</span>
+                      <span>{row.durationPart ? `${row.durationPart} хв` : '—'}</span>
+                      <span>{row.quantity}</span>
+                      <span className="appointment-modal__mini-cols-total">{row.lineTotal.toFixed(2)}₴</span>
+                    </div>
+                  ))}
                 </div>
               ) : null}
+
+              <div className="appointment-modal__bulk-wrap" ref={bulkPickerWrapRef}>
+                <button
+                  type="button"
+                  className="appointment-modal__bulk-trigger"
+                  disabled={services.length === 0}
+                  aria-expanded={bulkPickerOpen}
+                  onClick={() => {
+                    if (bulkPickerOpen) {
+                      closeBulkPicker()
+                    } else {
+                      setBulkPickerOpen(true)
+                    }
+                  }}
+                >
+                  <span>Оберіть послугу (можна кілька відразу)</span>
+                  <span className="appointment-modal__bulk-trigger-chevron" aria-hidden>
+                    {bulkPickerOpen ? '▲' : '▼'}
+                  </span>
+                </button>
+
+                {bulkPickerOpen ? (
+                  <div className="appointment-modal__bulk-panel" role="dialog" aria-label="Вибір послуг">
+                    <input
+                      type="search"
+                      className="appointment-modal__bulk-search"
+                      placeholder="Пошук послуги…"
+                      value={bulkSearch}
+                      onChange={(e) => setBulkSearch(e.target.value)}
+                      autoFocus
+                    />
+                    <ul className="appointment-modal__bulk-list">
+                      {bulkFilteredServices.length === 0 ? (
+                        <li className="appointment-modal__bulk-empty">Нічого не знайдено.</li>
+                      ) : (
+                        bulkFilteredServices.map((s) => (
+                          <li key={s.id} className="appointment-modal__bulk-item">
+                            <label className="appointment-modal__bulk-label">
+                              <input
+                                type="checkbox"
+                                checked={bulkSelectedIds.includes(s.id)}
+                                onChange={() => toggleBulkServiceId(s.id)}
+                              />
+                              <span className="appointment-modal__bulk-item-text">
+                                <span className="appointment-modal__bulk-item-name">{s.name}</span>
+                                <span className="appointment-modal__bulk-item-meta">
+                                  {s.durationMinutes} хв · {s.priceFrom.toFixed(2)}₴
+                                </span>
+                              </span>
+                            </label>
+                          </li>
+                        ))
+                      )}
+                    </ul>
+                    <div className="appointment-modal__bulk-footer">
+                      <button type="button" className="appointment-modal__bulk-cancel" onClick={closeBulkPicker}>
+                        Скасувати
+                      </button>
+                      <div className="appointment-modal__bulk-footer-actions">
+                        <button
+                          type="button"
+                          className="appointment-modal__bulk-append"
+                          onClick={() => applyBulkServices('append')}
+                          disabled={bulkSelectedIds.length === 0}
+                        >
+                          Додати до списку{bulkSelectedIds.length > 0 ? ` (${bulkSelectedIds.length})` : ''}
+                        </button>
+                        <button
+                          type="button"
+                          className="appointment-modal__bulk-apply"
+                          onClick={() => applyBulkServices('replace')}
+                          disabled={bulkSelectedIds.length === 0}
+                        >
+                          Лишити лише обрані{bulkSelectedIds.length > 0 ? ` (${bulkSelectedIds.length})` : ''}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
             </>
           ) : null}
 
@@ -634,7 +836,7 @@ export function CreateEditAppointmentModal({
                 readOnly
                 title="Розраховується автоматично за тривалістю послуги"
               />
-              <small className="appointment-modal__end-hint">За тривалістю обраної послуги</small>
+              <small className="appointment-modal__end-hint">За сумарною тривалістю всіх послуг</small>
             </label>
           </div>
         </section>

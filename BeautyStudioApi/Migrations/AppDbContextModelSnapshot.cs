@@ -162,6 +162,42 @@ namespace BeautyStudioApi.Migrations
                     b.ToTable("AppointmentTags", (string)null);
                 });
 
+            modelBuilder.Entity("BeautyStudioApi.Entities.AppointmentServiceLine", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AppointmentId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DurationMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ServiceId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AppointmentId");
+
+                    b.HasIndex("ServiceId");
+
+                    b.ToTable("AppointmentServiceLines", (string)null);
+                });
+
             modelBuilder.Entity("BeautyStudioApi.Entities.Client", b =>
                 {
                     b.Property<int>("Id")
@@ -733,6 +769,25 @@ namespace BeautyStudioApi.Migrations
                     b.Navigation("Tag");
                 });
 
+            modelBuilder.Entity("BeautyStudioApi.Entities.AppointmentServiceLine", b =>
+                {
+                    b.HasOne("BeautyStudioApi.Entities.Appointment", "Appointment")
+                        .WithMany("ServiceLines")
+                        .HasForeignKey("AppointmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("BeautyStudioApi.Entities.Service", "Service")
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Appointment");
+
+                    b.Navigation("Service");
+                });
+
             modelBuilder.Entity("BeautyStudioApi.Entities.ClientLoyaltyAccount", b =>
                 {
                     b.HasOne("BeautyStudioApi.Entities.Client", "Client")
@@ -862,6 +917,8 @@ namespace BeautyStudioApi.Migrations
                     b.Navigation("AppointmentTags");
 
                     b.Navigation("FiscalReceipt");
+
+                    b.Navigation("ServiceLines");
                 });
 
             modelBuilder.Entity("BeautyStudioApi.Entities.AppointmentStatus", b =>

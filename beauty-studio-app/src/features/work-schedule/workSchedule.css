@@ -9,12 +9,6 @@
   color: #1e1b4b;
 }
 
-.work-schedule-page__intro p {
-  margin: 0;
-  font-size: 14px;
-  color: #5b21b6;
-}
-
 .work-schedule-filters {
   display: flex;
   flex-wrap: wrap;
@@ -101,13 +95,74 @@
   margin-bottom: 6px;
 }
 
-.work-schedule-employees__list {
-  max-height: 160px;
-  overflow: auto;
+.work-schedule-employees__dropdown {
+  position: relative;
+}
+
+.work-schedule-employees__trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   border: 1px solid #e9d5ff;
   border-radius: 10px;
+  padding: 10px 12px;
+  background: #fff;
+  color: #312e81;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.work-schedule-employees__trigger:hover:not(:disabled) {
+  background: #faf5ff;
+}
+
+.work-schedule-employees__trigger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.work-schedule-employees__chevron {
+  color: #7c3aed;
+  font-size: 14px;
+}
+
+.work-schedule-employees__popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 10;
+  background: #ffffff;
+  border: 1px solid #e7ddff;
+  border-radius: 12px;
+  box-shadow: 0 12px 34px rgba(76, 29, 149, 0.15);
+  overflow: hidden;
+}
+
+.work-schedule-employees__search {
+  padding: 10px 10px 8px;
+  background: #faf5ff;
+  border-bottom: 1px solid #efe7ff;
+}
+
+.work-schedule-employees__search input {
+  width: 100%;
+  border: 1px solid #d8b4fe;
+  border-radius: 10px;
+  padding: 9px 10px;
+  font-size: 13px;
+  color: #1e1b4b;
+  background: #fff;
+}
+
+.work-schedule-employees__list {
+  max-height: 220px;
+  overflow: auto;
   padding: 8px 10px;
-  background: #fafafa;
+  background: #ffffff;
   display: grid;
   gap: 6px;
 }
@@ -120,10 +175,82 @@
   color: #312e81;
   cursor: pointer;
   user-select: none;
+  padding: 6px 6px;
+  border-radius: 8px;
+}
+
+.work-schedule-employees__row:hover {
+  background: #f5f3ff;
 }
 
 .work-schedule-employees__row input {
   accent-color: #7c3aed;
+}
+
+.work-schedule-employees__empty {
+  padding: 10px 6px;
+  color: #6b7280;
+  font-size: 13px;
+}
+
+.work-schedule-employees__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 10px;
+  border-top: 1px solid #efe7ff;
+  background: #faf5ff;
+}
+
+.work-schedule-employees__count {
+  font-size: 12px;
+  font-weight: 700;
+  color: #4c1d95;
+}
+
+.work-schedule-employees__done {
+  border: none;
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-weight: 700;
+  cursor: pointer;
+  background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(109, 40, 217, 0.25);
+}
+
+.work-schedule-employees__done:hover {
+  filter: brightness(1.05);
+}
+
+.work-schedule-employees__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.work-schedule-employees__chip {
+  border: 1px solid #e9d5ff;
+  background: #faf5ff;
+  color: #4c1d95;
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.work-schedule-employees__chip:hover {
+  background: #f3e8ff;
+}
+
+.work-schedule-employees__more {
+  align-self: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #6d28d9;
 }
 
 .work-schedule-grid-wrap {

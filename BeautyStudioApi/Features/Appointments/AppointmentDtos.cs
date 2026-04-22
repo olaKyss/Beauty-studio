@@ -12,7 +12,10 @@ public sealed record CreateOrUpdateAppointmentRequest(
     decimal? DiscountAmount,
     IReadOnlyList<int>? TagIds,
     IReadOnlyList<AppointmentEquipmentRequest>? Equipment,
-    FiscalReceiptRequest? FiscalReceipt);
+    FiscalReceiptRequest? FiscalReceipt,
+    IReadOnlyList<AppointmentServiceLineRequest>? ServiceLines);
+
+public sealed record AppointmentServiceLineRequest(int ServiceId, int Quantity);
 
 public sealed record AppointmentEquipmentRequest(int EquipmentId, int Quantity);
 

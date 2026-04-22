@@ -20,6 +20,15 @@ export interface FiscalReceiptInfo {
   isFiscalized: boolean
 }
 
+export interface AppointmentServiceLineItem {
+  serviceId: number
+  serviceName: string
+  quantity: number
+  unitPrice: number
+  durationMinutes: number
+  lineTotal: number
+}
+
 export interface AppointmentViewModel {
   id: number
   clientId: number
@@ -29,6 +38,8 @@ export interface AppointmentViewModel {
   employeeName: string
   serviceId: number
   serviceName: string
+  /** Відсутнє у старих відповідях API — трактуємо як одну послугу за serviceId. */
+  serviceLines?: AppointmentServiceLineItem[]
   startDate: string
   endDate: string
   statusId: number
@@ -51,10 +62,17 @@ export interface DayWorkWindow {
   endTime: string
 }
 
+export interface AppointmentServiceLineDraft {
+  serviceId: number
+  quantity: number
+}
+
 export interface AppointmentDraft {
   clientId: number | null
   employeeId: number
+  /** Дублює першу позицію serviceLines (вимога API). */
   serviceId: number
+  serviceLines: AppointmentServiceLineDraft[]
   startDate: string
   endDate: string
   statusId: number

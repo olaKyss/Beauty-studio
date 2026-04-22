@@ -13,6 +13,8 @@ export interface ClientListItem {
   lastName: string
   phone: string | null
   birthDate: string | null
+  lastAppointmentStartDate: string | null
+  lastAppointmentServiceName: string | null
 }
 
 export interface CreateClientPayload {
@@ -20,7 +22,6 @@ export interface CreateClientPayload {
   lastName: string
   phone: string
   birthDate?: string | null
-  referralSource?: string | null
   note?: string | null
 }
 
@@ -29,7 +30,6 @@ export interface UpdateClientPayload {
   lastName: string
   phone: string
   birthDate?: string | null
-  referralSource?: string | null
   note?: string | null
 }
 

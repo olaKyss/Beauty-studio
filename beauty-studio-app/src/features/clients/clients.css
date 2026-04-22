@@ -2,76 +2,117 @@
   display: flex;
   gap: 10px;
   align-items: center;
-  margin: 12px 0 18px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
 }
 
 .clients-page__search {
   flex: 1;
-  padding: 10px 12px;
-  border-radius: 8px;
-  border: 1px solid #7e5aa9;
-  background: #0f0b15;
-  color: #f3e8ff;
+  min-width: 200px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid #ddd6fe;
+  background: #ffffff;
+  color: #1e1b4b;
+}
+
+.clients-page__search::placeholder {
+  color: #7c3aed;
+  opacity: 0.65;
 }
 
 .clients-page__find {
-  padding: 10px 14px;
-  border-radius: 8px;
-  border: 1px solid #7e5aa9;
-  background: #4c2f6f;
-  color: #f3e8ff;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid #ddd6fe;
+  padding: 0 16px;
+  background: #faf5ff;
+  color: #5b21b6;
   cursor: pointer;
   font-weight: 600;
+  box-sizing: border-box;
+}
+
+.clients-page__find:hover {
+  background: #f3e8ff;
 }
 
 .clients-page__add {
-  padding: 10px 14px;
-  border-radius: 8px;
-  border: 1px solid #7e5aa9;
-  background: #4c2f6f;
-  color: #f3e8ff;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 10px 18px;
+  background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
+  color: #ffffff;
   cursor: pointer;
-  font-weight: 600;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(109, 40, 217, 0.35);
+}
+
+.clients-page__add:hover {
+  filter: brightness(1.05);
 }
 
 .clients-table-wrap {
+  border: 1px solid #e7ddff;
+  border-radius: 12px;
+  background: #fff;
   overflow: auto;
 }
 
 .clients-table {
   width: 100%;
   border-collapse: collapse;
+  font-size: 14px;
 }
 
 .clients-table th,
 .clients-table td {
-  padding: 10px 8px;
-  border-bottom: 1px solid rgba(126, 90, 169, 0.35);
+  padding: 10px 12px;
+  border-bottom: 1px solid #f3e8ff;
   text-align: left;
+  vertical-align: top;
+}
+
+.clients-table thead th {
+  background: #faf5ff;
+  font-weight: 700;
+  color: #4c1d95;
+}
+
+.clients-table tbody tr {
+  transition: background-color 0.12s ease;
+}
+
+.clients-table tbody tr:hover {
+  background: #f3f4f6;
 }
 
 .clients-table__name {
-  background: transparent;
-  border: none;
-  color: #e9d5ff;
+  border: 0;
+  background: none;
+  color: #6d28d9;
+  font-weight: 600;
   cursor: pointer;
-  font-weight: 700;
+  text-align: left;
   padding: 0;
+  text-decoration: none;
 }
 
-.clients-table__open {
-  padding: 8px 10px;
-  border-radius: 8px;
-  border: 1px solid #7e5aa9;
-  background: #1a1026;
-  color: #f3e8ff;
-  cursor: pointer;
-  font-weight: 600;
+.clients-table tbody tr:hover .clients-table__name {
+  text-decoration: underline;
+}
+
+.clients-table__last-appt {
+  font-size: 12px;
+  color: #6b7280;
+  line-height: 1.4;
+  max-width: 280px;
 }
 
 .clients-page__empty {
-  margin-top: 14px;
-  color: rgba(233, 213, 255, 0.85);
+  padding: 16px;
+  color: #6b7280;
 }
 
 /* Сторінка картки клієнта (create / edit) — у стилі модального профілю */
@@ -244,9 +285,9 @@
 }
 
 .clients-card-form__btn--primary {
-  background: linear-gradient(90deg, #7c3aed 0%, #ec4899 100%);
+  background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
   color: #ffffff;
-  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35);
+  box-shadow: 0 4px 14px rgba(109, 40, 217, 0.35);
 }
 
 .clients-card-form__btn--primary:hover:not(:disabled) {

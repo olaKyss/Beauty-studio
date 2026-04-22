@@ -10,6 +10,7 @@ import {
   updateAppointmentStatus,
 } from './api'
 import { APPOINTMENT_STATUS_OPTIONS } from './constants'
+import { appointmentLineTotal } from './appointmentMoney'
 import type { AppointmentDraft, AppointmentViewModel, ClientQuickView, DayWorkWindow, ModalType } from './types'
 import { DayTimeline } from './components/DayTimeline'
 import { EmptyDayState } from './components/EmptyDayState'
@@ -235,13 +236,14 @@ export function AdminDaySchedulePage() {
       }, {})
   }, [schedules, selectedDate])
 
-  const doneTotals = useMemo(() => {
-    const done = filteredAppointments.filter((a) => a.statusId === 4)
-    const byEmployee = done.reduce<Record<number, number>>((acc, a) => {
-      acc[a.employeeId] = (acc[a.employeeId] ?? 0) + (a.finalAmount ?? a.totalAmount - a.discountAmount)
+  /** Підтверджений, прийшов, виконано — у «Новий» / «Скасовано» гроші в денну суму не йдуть. */
+  const dayRevenueTotals = useMemo(() => {
+    const counted = filteredAppointments.filter((a) => a.statusId === 2 || a.statusId === 3 || a.statusId === 4)
+    const byEmployee = counted.reduce<Record<number, number>>((acc, a) => {
+      acc[a.employeeId] = (acc[a.employeeId] ?? 0) + appointmentLineTotal(a)
       return acc
     }, {})
-    const total = done.reduce((sum, a) => sum + (a.finalAmount ?? a.totalAmount - a.discountAmount), 0)
+    const total = counted.reduce((sum, a) => sum + appointmentLineTotal(a), 0)
     return { byEmployee, total }
   }, [filteredAppointments])
 
@@ -303,6 +305,10 @@ export function AdminDaySchedulePage() {
         return
       }
 
+      if (!parsed.serviceLines?.length) {
+        parsed.serviceLines = [{ serviceId: parsed.serviceId ?? 1, quantity: 1 }]
+      }
+
       setDraftAppointment({ ...parsed, clientId: createdClientId })
       setInitialClientPhone(phoneJson ?? undefined)
       setModal({ type: 'create' })
@@ -325,6 +331,7 @@ export function AdminDaySchedulePage() {
       clientId: null,
       employeeId: defaultEmployeeId,
       serviceId: 1,
+      serviceLines: [{ serviceId: 1, quantity: 1 }],
       startDate: `${selectedDate}T09:00`,
       endDate: `${selectedDate}T10:00`,
       statusId: 1,
@@ -344,6 +351,7 @@ export function AdminDaySchedulePage() {
       clientId: null,
       employeeId,
       serviceId: 1,
+      serviceLines: [{ serviceId: 1, quantity: 1 }],
       startDate: startLocal,
       endDate: addMinutesToDatetimeLocal(startLocal, 60),
       statusId: 1,
@@ -362,6 +370,10 @@ export function AdminDaySchedulePage() {
       clientId: appointment.clientId,
       employeeId: appointment.employeeId,
       serviceId: appointment.serviceId,
+      serviceLines:
+        appointment.serviceLines && appointment.serviceLines.length > 0
+          ? appointment.serviceLines.map((l) => ({ serviceId: l.serviceId, quantity: l.quantity }))
+          : [{ serviceId: appointment.serviceId, quantity: 1 }],
       startDate: toDateTimeInput(appointment.startDate),
       endDate: toDateTimeInput(appointment.endDate),
       statusId: appointment.statusId,
@@ -448,6 +460,11 @@ export function AdminDaySchedulePage() {
 
     if (draftAppointment.clientId == null) {
       setError('Оберіть клієнта за телефоном.')
+      return
+    }
+
+    if (!draftAppointment.serviceLines?.length) {
+      setError('Додайте хоча б одну послугу.')
       return
     }
 
@@ -655,8 +672,8 @@ export function AdminDaySchedulePage() {
               <DayTimeline
                 appointments={filteredAppointments}
                 employees={filteredEmployees}
-                totalsByEmployee={doneTotals.byEmployee}
-                totalAll={doneTotals.total}
+                totalsByEmployee={dayRevenueTotals.byEmployee}
+                totalAll={dayRevenueTotals.total}
                 dayIsoDate={selectedDate}
                 workWindowsByEmployee={workWindowsByEmployee}
                 onEmptySlotClick={openCreateModalAtSlot}

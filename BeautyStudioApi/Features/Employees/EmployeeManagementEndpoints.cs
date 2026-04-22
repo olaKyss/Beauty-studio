@@ -1,3 +1,4 @@
+using BeautyStudioApi.Common;
 using BeautyStudioApi.Data;
 using BeautyStudioApi.Entities;
 using BeautyStudioApi.Enums;
@@ -115,6 +116,11 @@ public static class EmployeeManagementEndpoints
             return Results.BadRequest("Job title is too long (max 200 characters).");
         }
 
+        if (!UaPhoneNormalizer.TryNormalizeOptional(request.Phone, out var phoneNormalized, out var phoneError))
+        {
+            return Results.BadRequest(phoneError);
+        }
+
         var employee = new Employee
         {
             SalonId = salonId.Value,
@@ -123,7 +129,7 @@ public static class EmployeeManagementEndpoints
             IsBookable = request.IsBookable,
             FirstName = firstName,
             LastName = lastName,
-            Phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim(),
+            Phone = phoneNormalized,
             WorkEmail = string.IsNullOrWhiteSpace(request.WorkEmail) ? null : request.WorkEmail.Trim().ToLowerInvariant(),
             UserId = null
         };
@@ -199,9 +205,14 @@ public static class EmployeeManagementEndpoints
             return Results.BadRequest("Job title is too long (max 200 characters).");
         }
 
+        if (!UaPhoneNormalizer.TryNormalizeOptional(request.Phone, out var phoneNormalized, out var phoneError))
+        {
+            return Results.BadRequest(phoneError);
+        }
+
         entity.FirstName = request.FirstName.Trim();
         entity.LastName = request.LastName.Trim();
-        entity.Phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim();
+        entity.Phone = phoneNormalized;
         entity.WorkEmail = string.IsNullOrWhiteSpace(request.WorkEmail) ? null : request.WorkEmail.Trim().ToLowerInvariant();
         entity.JobTitle = jobTitle;
         entity.StaffKind = request.StaffKind;

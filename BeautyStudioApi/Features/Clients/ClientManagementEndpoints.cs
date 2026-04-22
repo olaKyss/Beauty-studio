@@ -1,6 +1,9 @@
 using System.Globalization;
+using System.Security.Claims;
+using BeautyStudioApi.Common;
 using BeautyStudioApi.Data;
 using BeautyStudioApi.Entities;
+using BeautyStudioApi.Features.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,6 +11,8 @@ namespace BeautyStudioApi.Features.Clients;
 
 public static class ClientManagementEndpoints
 {
+    private const string CancelledAppointmentStatusName = "Скасовано";
+
     public static IEndpointRouteBuilder MapClientManagementEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/admin").RequireAuthorization();
@@ -22,15 +27,9 @@ public static class ClientManagementEndpoints
 
     private static async Task<IResult> LookupClientByPhone(string phone, AppDbContext dbContext)
     {
-        if (string.IsNullOrWhiteSpace(phone))
+        if (!UaPhoneNormalizer.TryNormalizeRequired(phone, out var normalizedPhone, out var phoneError))
         {
-            return Results.BadRequest("Phone is required.");
-        }
-
-        var normalizedPhone = phone.Trim();
-        if (normalizedPhone.Length > 30)
-        {
-            return Results.BadRequest("Phone is too long.");
+            return Results.BadRequest(phoneError);
         }
 
         var entity = await dbContext.Clients
@@ -47,8 +46,20 @@ public static class ClientManagementEndpoints
         return Results.Ok(entity);
     }
 
-    private static async Task<IResult> ListClients(string? q, AppDbContext dbContext)
+    private static async Task<IResult> ListClients(string? q, ClaimsPrincipal principal, AppDbContext dbContext)
     {
+        var salonId = principal.GetSalonId();
+        if (salonId is null)
+        {
+            return Results.Forbid();
+        }
+
+        var cancelledStatusId = await dbContext.AppointmentStatuses
+            .AsNoTracking()
+            .Where(s => s.Name == CancelledAppointmentStatusName)
+            .Select(s => (int?)s.Id)
+            .FirstOrDefaultAsync();
+
         var term = (q ?? string.Empty).Trim();
 
         var query = dbContext.Clients
@@ -64,6 +75,8 @@ public static class ClientManagementEndpoints
                 (c.Phone != null && c.Phone.ToLower().Contains(lowered)));
         }
 
+        var salonIdValue = salonId.Value;
+
         var list = await query
             .OrderBy(c => c.LastName)
             .ThenBy(c => c.FirstName)
@@ -72,7 +85,23 @@ public static class ClientManagementEndpoints
                 c.FirstName,
                 c.LastName,
                 c.Phone,
-                c.BirthDate.HasValue ? c.BirthDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null))
+                c.BirthDate.HasValue ? c.BirthDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null,
+                dbContext.Appointments
+                    .Where(a =>
+                        a.ClientId == c.Id &&
+                        a.Employee.SalonId == salonIdValue &&
+                        (!cancelledStatusId.HasValue || a.StatusId != cancelledStatusId.Value))
+                    .OrderByDescending(a => a.StartDate)
+                    .Select(a => (DateTime?)a.StartDate)
+                    .FirstOrDefault(),
+                dbContext.Appointments
+                    .Where(a =>
+                        a.ClientId == c.Id &&
+                        a.Employee.SalonId == salonIdValue &&
+                        (!cancelledStatusId.HasValue || a.StatusId != cancelledStatusId.Value))
+                    .OrderByDescending(a => a.StartDate)
+                    .Select(a => a.Service.Name)
+                    .FirstOrDefault()))
             .Take(200)
             .ToListAsync();
 
@@ -94,15 +123,9 @@ public static class ClientManagementEndpoints
             return Results.BadRequest("First name or last name is too long.");
         }
 
-        if (string.IsNullOrWhiteSpace(request.Phone))
+        if (!UaPhoneNormalizer.TryNormalizeRequired(request.Phone, out var normalizedPhone, out var phoneError))
         {
-            return Results.BadRequest("Phone is required.");
-        }
-
-        var normalizedPhone = request.Phone.Trim();
-        if (normalizedPhone.Length > 30)
-        {
-            return Results.BadRequest("Phone is too long.");
+            return Results.BadRequest(phoneError);
         }
 
         DateOnly? birthDate = null;
@@ -173,15 +196,9 @@ public static class ClientManagementEndpoints
             return Results.BadRequest("First name or last name is too long.");
         }
 
-        if (string.IsNullOrWhiteSpace(request.Phone))
+        if (!UaPhoneNormalizer.TryNormalizeRequired(request.Phone, out var normalizedPhone, out var phoneError))
         {
-            return Results.BadRequest("Phone is required.");
-        }
-
-        var normalizedPhone = request.Phone.Trim();
-        if (normalizedPhone.Length > 30)
-        {
-            return Results.BadRequest("Phone is too long.");
+            return Results.BadRequest(phoneError);
         }
 
         var phoneTaken = await dbContext.Clients
@@ -224,7 +241,9 @@ public static class ClientManagementEndpoints
         string FirstName,
         string LastName,
         string? Phone,
-        string? BirthDate);
+        string? BirthDate,
+        DateTime? LastAppointmentStartDate,
+        string? LastAppointmentServiceName);
 
     private sealed record CreateClientBody(
         string FirstName,

@@ -13,6 +13,7 @@ import {
   type PublicTimeSlot,
 } from './api'
 import './publicBooking.css'
+import { formatUaPhoneInput, isCompleteUaPhone } from '../../utils/uaPhone'
 
 function formatYmd(d: Date): string {
   const y = d.getFullYear()
@@ -317,9 +318,9 @@ export function PublicBookingPage() {
     }
     const fn = firstName.trim()
     const ln = lastName.trim()
-    const ph = phone.trim()
-    if (!fn || !ln || !ph) {
-      setError('Вкажіть імʼя, прізвище та телефон.')
+    const ph = formatUaPhoneInput(phone)
+    if (!fn || !ln || !isCompleteUaPhone(ph)) {
+      setError('Вкажіть імʼя, прізвище та повний телефон у форматі +380 та 9 цифр.')
       return
     }
 
@@ -563,7 +564,14 @@ export function PublicBookingPage() {
                 </label>
                 <label>
                   Телефон
-                  <input value={phone} onChange={(ev) => setPhone(ev.target.value)} autoComplete="tel" />
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    placeholder="+380 XX XXX XX XX"
+                    value={phone}
+                    onChange={(ev) => setPhone(formatUaPhoneInput(ev.target.value))}
+                    autoComplete="tel"
+                  />
                 </label>
               </div>
             </>

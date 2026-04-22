@@ -70,6 +70,7 @@ public static class AdminDayScheduleEndpoints
             .Include(a => a.Status)
             .Include(a => a.AppointmentTags).ThenInclude(at => at.Tag)
             .Include(a => a.AppointmentEquipmentItems).ThenInclude(ae => ae.Equipment)
+            .Include(a => a.ServiceLines).ThenInclude(l => l.Service)
             .Include(a => a.FiscalReceipt)
             .OrderBy(a => a.StartDate)
             .ToListAsync();
@@ -391,6 +392,45 @@ public static class AdminDayScheduleEndpoints
         return TimeOnly.TryParseExact(value, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out time);
     }
 
+    private sealed record ResolvedAppointmentLines(
+        IReadOnlyList<AppointmentLineResolution.Snapshot> Snapshots,
+        decimal ComputedTotal);
+
+    private static async Task<(IResult? Error, ResolvedAppointmentLines? Ok)> ResolveAppointmentLinesOrError(
+        CreateOrUpdateAppointmentRequest request,
+        AppDbContext dbContext)
+    {
+        var snapshots = await AppointmentLineResolution.TryBuildSnapshotsAsync(
+            AppointmentLineResolution.Normalize(request),
+            dbContext);
+        if (snapshots is null)
+        {
+            return (Results.BadRequest("One or more services are invalid."), null);
+        }
+
+        var computedTotal = snapshots.Sum(s => s.LineTotal);
+        var computedMinutesLong = snapshots.Sum(s => (long)s.DurationMinutes * s.Quantity);
+        if (computedMinutesLong > int.MaxValue)
+        {
+            return (Results.BadRequest("Combined service duration is too large."), null);
+        }
+
+        var computedMinutes = (int)computedMinutesLong;
+        var span = request.EndDate - request.StartDate;
+        if (Math.Abs(span.TotalMinutes - computedMinutes) > 2)
+        {
+            return (Results.BadRequest("Appointment end time must match the combined duration of all services."), null);
+        }
+
+        var discount = request.DiscountAmount ?? 0;
+        if (discount > computedTotal)
+        {
+            return (Results.BadRequest("Discount cannot be greater than total amount."), null);
+        }
+
+        return (null, new ResolvedAppointmentLines(snapshots, computedTotal));
+    }
+
     private static async Task<IResult> CreateAppointment(
         CreateOrUpdateAppointmentRequest request,
         ClaimsPrincipal principal,
@@ -402,8 +442,21 @@ public static class AdminDayScheduleEndpoints
             return Results.Forbid();
         }
 
+        var resolved = await ResolveAppointmentLinesOrError(request, dbContext);
+        if (resolved.Error is not null)
+        {
+            return resolved.Error;
+        }
+
+        var lines = resolved.Ok!;
+        var requestForValidation = request with
+        {
+            TotalAmount = lines.ComputedTotal,
+            ServiceId = lines.Snapshots[0].ServiceId,
+        };
+
         var businessRuleError = await AppointmentValidation.ValidateCreateOrUpdateAsync(
-            request,
+            requestForValidation,
             dbContext,
             existingAppointmentId: null,
             employeeMustBelongToSalonId: salonId.Value);
@@ -416,15 +469,16 @@ public static class AdminDayScheduleEndpoints
         {
             ClientId = request.ClientId,
             EmployeeId = request.EmployeeId,
-            ServiceId = request.ServiceId,
+            ServiceId = lines.Snapshots[0].ServiceId,
             StartDate = request.StartDate,
             EndDate = request.EndDate,
             StatusId = request.StatusId,
             Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim(),
-            TotalAmount = request.TotalAmount ?? 0,
-            DiscountAmount = request.DiscountAmount ?? 0
+            TotalAmount = lines.ComputedTotal,
+            DiscountAmount = request.DiscountAmount ?? 0,
         };
 
+        AppointmentLineResolution.ReplaceLines(entity, lines.Snapshots);
         ApplyAppointmentDetails(entity, request, dbContext);
 
         dbContext.Appointments.Add(entity);
@@ -439,6 +493,7 @@ public static class AdminDayScheduleEndpoints
             .Include(a => a.Status)
             .Include(a => a.AppointmentTags).ThenInclude(at => at.Tag)
             .Include(a => a.AppointmentEquipmentItems).ThenInclude(ae => ae.Equipment)
+            .Include(a => a.ServiceLines).ThenInclude(l => l.Service)
             .Include(a => a.FiscalReceipt)
             .SingleAsync();
 
@@ -460,6 +515,7 @@ public static class AdminDayScheduleEndpoints
         var appointment = await dbContext.Appointments
             .Include(a => a.AppointmentTags)
             .Include(a => a.AppointmentEquipmentItems)
+            .Include(a => a.ServiceLines)
             .Include(a => a.FiscalReceipt)
             .Include(a => a.Employee)
             .FirstOrDefaultAsync(a => a.Id == id);
@@ -473,8 +529,21 @@ public static class AdminDayScheduleEndpoints
             return Results.NotFound("Appointment not found.");
         }
 
+        var resolved = await ResolveAppointmentLinesOrError(request, dbContext);
+        if (resolved.Error is not null)
+        {
+            return resolved.Error;
+        }
+
+        var lines = resolved.Ok!;
+        var requestForValidation = request with
+        {
+            TotalAmount = lines.ComputedTotal,
+            ServiceId = lines.Snapshots[0].ServiceId,
+        };
+
         var businessRuleError = await AppointmentValidation.ValidateCreateOrUpdateAsync(
-            request,
+            requestForValidation,
             dbContext,
             existingAppointmentId: id,
             employeeMustBelongToSalonId: salonId.Value);
@@ -485,14 +554,15 @@ public static class AdminDayScheduleEndpoints
 
         appointment.ClientId = request.ClientId;
         appointment.EmployeeId = request.EmployeeId;
-        appointment.ServiceId = request.ServiceId;
+        appointment.ServiceId = lines.Snapshots[0].ServiceId;
         appointment.StartDate = request.StartDate;
         appointment.EndDate = request.EndDate;
         appointment.StatusId = request.StatusId;
         appointment.Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
-        appointment.TotalAmount = request.TotalAmount ?? appointment.TotalAmount;
+        appointment.TotalAmount = lines.ComputedTotal;
         appointment.DiscountAmount = request.DiscountAmount ?? appointment.DiscountAmount;
 
+        AppointmentLineResolution.ReplaceLines(appointment, lines.Snapshots);
         ApplyAppointmentDetails(appointment, request, dbContext);
 
         await dbContext.SaveChangesAsync();
@@ -506,6 +576,7 @@ public static class AdminDayScheduleEndpoints
             .Include(a => a.Status)
             .Include(a => a.AppointmentTags).ThenInclude(at => at.Tag)
             .Include(a => a.AppointmentEquipmentItems).ThenInclude(ae => ae.Equipment)
+            .Include(a => a.ServiceLines).ThenInclude(l => l.Service)
             .Include(a => a.FiscalReceipt)
             .SingleAsync();
 
@@ -806,16 +877,44 @@ public static class AdminDayScheduleEndpoints
         appointment.FiscalReceipt.IsFiscalized = request.FiscalReceipt.IsFiscalized;
     }
 
-    private static AppointmentResponse MapAppointment(Appointment appointment) =>
-        new(
+    private static AppointmentResponse MapAppointment(Appointment appointment)
+    {
+        var orderedLines = appointment.ServiceLines.OrderBy(l => l.SortOrder).ToList();
+        IReadOnlyList<AppointmentServiceLineResponse> lineResponses;
+        string displayServiceName;
+        var primaryServiceId = appointment.ServiceId;
+        if (orderedLines.Count > 0)
+        {
+            lineResponses = orderedLines
+                .Select(l => new AppointmentServiceLineResponse(
+                    l.ServiceId,
+                    l.Service.Name,
+                    l.Quantity,
+                    l.UnitPrice,
+                    l.DurationMinutes,
+                    l.UnitPrice * l.Quantity))
+                .ToList();
+            displayServiceName = string.Join(
+                " + ",
+                orderedLines.Select(l => l.Quantity > 1 ? $"{l.Service.Name} ×{l.Quantity}" : l.Service.Name));
+            primaryServiceId = orderedLines[0].ServiceId;
+        }
+        else
+        {
+            lineResponses = [];
+            displayServiceName = appointment.Service.Name;
+        }
+
+        return new AppointmentResponse(
             appointment.Id,
             appointment.ClientId,
             $"{appointment.Client.FirstName} {appointment.Client.LastName}".Trim(),
             appointment.Client.Phone,
             appointment.EmployeeId,
             EmployeeDisplay.GetFullName(appointment.Employee),
-            appointment.ServiceId,
-            appointment.Service.Name,
+            primaryServiceId,
+            displayServiceName,
+            lineResponses,
             appointment.StartDate,
             appointment.EndDate,
             appointment.StatusId,
@@ -841,11 +940,20 @@ public static class AdminDayScheduleEndpoints
                     appointment.FiscalReceipt.TotalAmount,
                     appointment.FiscalReceipt.IssuedAt,
                     appointment.FiscalReceipt.IsFiscalized));
+    }
 
     private static bool TryParseDate(string date, out DateOnly value) =>
         DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out value);
 
     private sealed record UpdateAppointmentStatusRequest(int StatusId);
+
+    private sealed record AppointmentServiceLineResponse(
+        int ServiceId,
+        string ServiceName,
+        int Quantity,
+        decimal UnitPrice,
+        int DurationMinutes,
+        decimal LineTotal);
 
     private sealed record AppointmentResponse(
         int Id,
@@ -856,6 +964,7 @@ public static class AdminDayScheduleEndpoints
         string EmployeeName,
         int ServiceId,
         string ServiceName,
+        IReadOnlyList<AppointmentServiceLineResponse> ServiceLines,
         DateTime StartDate,
         DateTime EndDate,
         int StatusId,

@@ -36,5 +36,7 @@ public class Appointment
 
     public ICollection<AppointmentEquipment> AppointmentEquipmentItems { get; set; } = new List<AppointmentEquipment>();
 
+    public ICollection<AppointmentServiceLine> ServiceLines { get; set; } = new List<AppointmentServiceLine>();
+
     public FiscalReceipt? FiscalReceipt { get; set; }
 }

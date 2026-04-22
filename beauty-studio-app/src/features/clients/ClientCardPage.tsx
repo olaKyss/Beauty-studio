@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { createClient, getClientQuickView, updateClient, type CreateClientPayload } from './api'
+import { formatUaPhoneInput, isCompleteUaPhone } from '../../utils/uaPhone'
 import './clients.css'
 
 type ClientCardMode = 'create' | 'edit'
@@ -27,14 +28,13 @@ export function ClientCardPage({ mode }: ClientCardPageProps) {
   const [lastName, setLastName] = useState('')
   const [phone, setPhone] = useState('')
   const [birthDate, setBirthDate] = useState<string>('') // yyyy-MM-dd
-  const [referralSource, setReferralSource] = useState('')
   const [note, setNote] = useState('')
 
   useEffect(() => {
     if (mode !== 'create') {
       return
     }
-    setPhone(phonePrefill)
+    setPhone(formatUaPhoneInput(phonePrefill))
     setError(null)
   }, [mode, phonePrefill])
 
@@ -55,9 +55,8 @@ export function ClientCardPage({ mode }: ClientCardPageProps) {
         const client = await getClientQuickView(editId)
         setFirstName(client.firstName ?? '')
         setLastName(client.lastName ?? '')
-        setPhone(client.phone ?? '')
+        setPhone(formatUaPhoneInput(client.phone ?? ''))
         setBirthDate(client.birthDate ?? '')
-        setReferralSource(client.referralSource ?? '')
         setNote(client.note ?? '')
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Не вдалося завантажити клієнта.')
@@ -86,15 +85,15 @@ export function ClientCardPage({ mode }: ClientCardPageProps) {
 
     const normalizedFirstName = firstName.trim()
     const normalizedLastName = lastName.trim()
-    const normalizedPhone = phone.trim()
+    const normalizedPhone = formatUaPhoneInput(phone)
 
     if (!normalizedFirstName || !normalizedLastName) {
       setError('Вкажіть ім’я та прізвище.')
       return
     }
 
-    if (!normalizedPhone) {
-      setError('Вкажіть телефон.')
+    if (!normalizedPhone || !isCompleteUaPhone(normalizedPhone)) {
+      setError('Телефон має бути у форматі +380 та 9 цифр.')
       return
     }
 
@@ -103,7 +102,6 @@ export function ClientCardPage({ mode }: ClientCardPageProps) {
       lastName: normalizedLastName,
       phone: normalizedPhone,
       birthDate: birthDate ? birthDate : null,
-      referralSource: referralSource ? referralSource : null,
       note: note ? note : null,
     }
 
@@ -177,17 +175,20 @@ export function ClientCardPage({ mode }: ClientCardPageProps) {
 
               <label>
                 Телефон
-                <input value={phone} onChange={(e) => setPhone(e.target.value)} required />
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel"
+                  placeholder="+380 XX XXX XX XX"
+                  value={phone}
+                  onChange={(e) => setPhone(formatUaPhoneInput(e.target.value))}
+                  required
+                />
               </label>
 
               <label>
                 Дата народження
                 <input type="date" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} />
-              </label>
-
-              <label>
-                Звідки дізнався(-лася)
-                <input value={referralSource} onChange={(e) => setReferralSource(e.target.value)} />
               </label>
 
               <label className="clients-card-form__full">

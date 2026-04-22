@@ -15,7 +15,6 @@ import './services.css'
 import '../admin-day-schedule/adminDaySchedule.css'
 
 type ModalMode = 'create' | 'edit' | null
-type PriceMode = 'fixed' | 'range'
 
 const durationOptions = [30, 45, 60, 75, 90, 105, 120, 150, 180]
 
@@ -37,10 +36,7 @@ export function ServicesPage() {
   const [formName, setFormName] = useState('')
   const [formCategoryId, setFormCategoryId] = useState<number | null>(null)
   const [formDurationMinutes, setFormDurationMinutes] = useState<number>(60)
-  const [priceMode, setPriceMode] = useState<PriceMode>('fixed')
   const [priceFixed, setPriceFixed] = useState<number>(0)
-  const [priceFrom, setPriceFrom] = useState<number>(0)
-  const [priceTo, setPriceTo] = useState<number>(0)
 
   const [saving, setSaving] = useState(false)
   const [modalError, setModalError] = useState<string | null>(null)
@@ -94,10 +90,7 @@ export function ServicesPage() {
     setEditing(null)
     setFormName('')
     setFormDurationMinutes(60)
-    setPriceMode('fixed')
     setPriceFixed(0)
-    setPriceFrom(0)
-    setPriceTo(0)
     setFormCategoryId(categories[0]?.id ?? null)
     setModalMode('create')
   }
@@ -109,11 +102,7 @@ export function ServicesPage() {
     setFormCategoryId(row.serviceCategoryId)
     setFormDurationMinutes(row.durationMinutes)
 
-    const isRange = row.priceFrom !== row.priceTo
-    setPriceMode(isRange ? 'range' : 'fixed')
     setPriceFixed(row.priceFrom)
-    setPriceFrom(row.priceFrom)
-    setPriceTo(row.priceTo)
     setModalMode('edit')
   }
 
@@ -175,17 +164,8 @@ export function ServicesPage() {
       return
     }
 
-    let normalizedPriceFrom = priceFrom
-    let normalizedPriceTo = priceTo
-
-    if (priceMode === 'fixed') {
-      normalizedPriceFrom = priceFixed
-      normalizedPriceTo = priceFixed
-    } else {
-      // range mode
-      normalizedPriceFrom = priceFrom
-      normalizedPriceTo = priceTo
-    }
+    const normalizedPriceFrom = priceFixed
+    const normalizedPriceTo = priceFixed
 
     if (normalizedPriceFrom < 0 || normalizedPriceTo < 0) {
       setModalError('Ціна не може бути від’ємною.')
@@ -242,7 +222,36 @@ export function ServicesPage() {
     }
   }
 
-  const displayedItems = useMemo(() => items, [items])
+  const groupedSections = useMemo(() => {
+    const byCat = new Map<number, { categoryName: string; items: ServiceListItem[] }>()
+    for (const row of items) {
+      let g = byCat.get(row.serviceCategoryId)
+      if (!g) {
+        g = { categoryName: row.categoryName, items: [] }
+        byCat.set(row.serviceCategoryId, g)
+      }
+      g.items.push(row)
+    }
+    for (const g of byCat.values()) {
+      g.items.sort((a, b) => a.name.localeCompare(b.name, 'uk'))
+    }
+
+    const seen = new Set<number>()
+    const ordered: Array<{ id: number; title: string; items: ServiceListItem[] }> = []
+    for (const c of categories) {
+      const g = byCat.get(c.id)
+      if (g?.items.length) {
+        ordered.push({ id: c.id, title: c.name, items: g.items })
+        seen.add(c.id)
+      }
+    }
+    const rest = [...byCat.entries()]
+      .filter(([id]) => !seen.has(id))
+      .map(([id, g]) => ({ id, title: g.categoryName, items: g.items }))
+      .sort((a, b) => a.title.localeCompare(b.title, 'uk'))
+
+    return [...ordered, ...rest]
+  }, [items, categories])
 
   if (!canManage) {
     return <Navigate to="/schedule" replace />
@@ -279,43 +288,51 @@ export function ServicesPage() {
             <thead>
               <tr>
                 <th>Назва</th>
-                <th>Категорія</th>
                 <th>Тривалість</th>
                 <th>Ціна</th>
                 <th />
               </tr>
             </thead>
-            <tbody>
-              {displayedItems.map((row) => {
-                const isRange = row.priceFrom !== row.priceTo
-                const priceLabel = isRange ? `${row.priceFrom} - ${row.priceTo}` : `${row.priceFrom}`
-                return (
-                  <tr key={row.id}>
-                    <td>
-                      <button type="button" className="services-table__name" onClick={() => openEdit(row)}>
-                        {row.name}
-                      </button>
-                    </td>
-                    <td>{row.categoryName}</td>
-                    <td>{row.durationMinutes} хв</td>
-                    <td>{priceLabel} ₴</td>
-                    <td>
-                      <button type="button" className="services-table__edit" onClick={() => openEdit(row)} disabled={saving}>
-                        Редагувати
-                      </button>{' '}
-                      <button type="button" className="services-table__danger" onClick={() => void handleDelete(row)} disabled={saving}>
-                        Видалити
-                      </button>
-                    </td>
-                  </tr>
-                )
-              })}
-              {displayedItems.length === 0 ? (
+            {groupedSections.length === 0 ? (
+              <tbody>
                 <tr>
-                  <td colSpan={5}>Нічого не знайдено.</td>
+                  <td colSpan={4}>Нічого не знайдено.</td>
                 </tr>
-              ) : null}
-            </tbody>
+              </tbody>
+            ) : (
+              groupedSections.map((section) => (
+                <tbody key={section.id} className="services-table__group">
+                  <tr className="services-table__category-row">
+                    <td colSpan={4}>{section.title}</td>
+                  </tr>
+                  {section.items.map((row) => {
+                    const isRange = row.priceFrom !== row.priceTo
+                    const priceLabel = isRange ? `${row.priceFrom} - ${row.priceTo}` : `${row.priceFrom}`
+                    return (
+                      <tr key={row.id}>
+                        <td>
+                          <button type="button" className="services-table__name" onClick={() => openEdit(row)}>
+                            {row.name}
+                          </button>
+                        </td>
+                        <td>{row.durationMinutes} хв</td>
+                        <td>{priceLabel} ₴</td>
+                        <td>
+                          <button
+                            type="button"
+                            className="services-table__danger"
+                            onClick={() => void handleDelete(row)}
+                            disabled={saving}
+                          >
+                            Видалити
+                          </button>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              ))
+            )}
           </table>
         </div>
       ) : null}
@@ -338,100 +355,45 @@ export function ServicesPage() {
             {modalError ? <div className="services-modal__error">{modalError}</div> : null}
 
             <div className="services-modal__content">
-              <div className="modal__grid">
+              <div className="modal__grid services-modal__grid-two">
                 <label>
                   Назва *
                   <input value={formName} onChange={(e) => setFormName(e.target.value)} required />
                 </label>
 
-                <label>
-                  Категорія *
-                  <select
-                    value={formCategoryId ?? ''}
-                    onChange={(e) => setFormCategoryId(Number(e.target.value))}
-                    required
-                  >
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-
+                <div className="services-modal__category-field">
+                  <label>
+                    Категорія *
+                    <select
+                      value={formCategoryId ?? ''}
+                      onChange={(e) => setFormCategoryId(Number(e.target.value))}
+                      required
+                    >
+                      {categories.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                   <button type="button" className="services-modal__add-category" onClick={openCategoryModal}>
                     + Додати категорію
                   </button>
-                </label>
+                </div>
               </div>
 
-              <div className="services-modal__radio">
+              <div className="services-modal__lower-grid">
                 <label>
+                  Ціна *
                   <input
-                    type="radio"
-                    checked={priceMode === 'fixed'}
-                    onChange={() => {
-                      setPriceMode('fixed')
-                      setPriceFixed(priceFrom)
-                    }}
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={priceFixed}
+                    onChange={(e) => setPriceFixed(Number(e.target.value))}
+                    required
                   />
-                  Фіксована
                 </label>
-                <label>
-                  <input
-                    type="radio"
-                    checked={priceMode === 'range'}
-                    onChange={() => {
-                      setPriceMode('range')
-                      setPriceFrom(priceFixed)
-                      setPriceTo(priceFixed)
-                    }}
-                  />
-                  Діапазон
-                </label>
-              </div>
-
-              {priceMode === 'fixed' ? (
-                <div className="services-modal__price-fixed">
-                  <label>
-                    Ціна *
-                    <input
-                      type="number"
-                      min={0}
-                      step="0.01"
-                      value={priceFixed}
-                      onChange={(e) => setPriceFixed(Number(e.target.value))}
-                      required
-                    />
-                  </label>
-                </div>
-              ) : (
-                <div className="services-modal__price-range">
-                  <label>
-                    Ціна від *
-                    <input
-                      type="number"
-                      min={0}
-                      step="0.01"
-                      value={priceFrom}
-                      onChange={(e) => setPriceFrom(Number(e.target.value))}
-                      required
-                    />
-                  </label>
-                  <label>
-                    Ціна до *
-                    <input
-                      type="number"
-                      min={0}
-                      step="0.01"
-                      value={priceTo}
-                      onChange={(e) => setPriceTo(Number(e.target.value))}
-                      required
-                    />
-                  </label>
-                </div>
-              )}
-
-              <div className="modal__grid">
                 <label>
                   Тривалість *
                   <select value={formDurationMinutes} onChange={(e) => setFormDurationMinutes(Number(e.target.value))}>

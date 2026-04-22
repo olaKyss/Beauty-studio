@@ -59,9 +59,31 @@ public static class AppointmentValidation
             return Results.BadRequest("One or more referenced entities do not exist.");
         }
 
-        var serviceOk = await dbContext.Services.AnyAsync(s => s.Id == request.ServiceId);
+        var normalizedLines = AppointmentLineResolution.Normalize(request);
+        if (normalizedLines.Count == 0 || normalizedLines.Count > AppointmentLineResolution.MaxLinesPerAppointment)
+        {
+            return Results.BadRequest("Appointment must include between 1 and 25 service lines.");
+        }
+
+        if (request.ServiceId != normalizedLines[0].ServiceId)
+        {
+            return Results.BadRequest("ServiceId must match the first service line.");
+        }
+
+        var lineServiceIds = normalizedLines.Select(l => l.ServiceId).Distinct().ToList();
+        var existingServiceIds = await dbContext.Services
+            .AsNoTracking()
+            .Where(s => lineServiceIds.Contains(s.Id))
+            .Select(s => s.Id)
+            .ToListAsync();
+
+        if (existingServiceIds.Count != lineServiceIds.Count)
+        {
+            return Results.BadRequest("One or more referenced entities do not exist.");
+        }
+
         var statusOk = await dbContext.AppointmentStatuses.AnyAsync(s => s.Id == request.StatusId);
-        if (!serviceOk || !statusOk)
+        if (!statusOk)
         {
             return Results.BadRequest("One or more referenced entities do not exist.");
         }

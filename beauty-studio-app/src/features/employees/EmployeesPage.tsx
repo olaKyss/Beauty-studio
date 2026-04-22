@@ -12,6 +12,7 @@ import {
 } from './api'
 import '../admin-day-schedule/adminDaySchedule.css'
 import './employees.css'
+import { formatUaPhoneInput, isCompleteUaPhone } from '../../utils/uaPhone'
 
 export function EmployeesPage() {
   const { session } = useOutletContext<AdminOutletContext>()
@@ -83,7 +84,7 @@ export function EmployeesPage() {
     setEditing(row)
     setFormFirstName(row.firstName)
     setFormLastName(row.lastName)
-    setFormPhone(row.phone ?? '')
+    setFormPhone(row.phone ? formatUaPhoneInput(row.phone) : '')
     setFormWorkEmail(row.workEmail ?? '')
     setFormJobTitle(row.jobTitle)
     setFormStaffKind(row.staffKind === 'SalonAdmin' ? 'SalonAdmin' : 'Master')
@@ -108,6 +109,14 @@ export function EmployeesPage() {
       setModalError('Вкажіть посаду (наприклад: майстер манікюру, бровист).')
       return
     }
+    const phoneFormatted = formatUaPhoneInput(formPhone)
+    const phoneHasDigits = /\d/.test(formPhone)
+    if (phoneHasDigits && !isCompleteUaPhone(phoneFormatted)) {
+      setModalError('Телефон має бути у форматі +380 та 9 цифр або залиште поле порожнім.')
+      return
+    }
+    const phonePayload = phoneHasDigits ? phoneFormatted : null
+
     if (modal === 'create' && formStaffKind === 'SalonAdmin') {
       if (!formCreateLogin) {
         setModalError('Для адміністратора салону потрібен вхід у систему. Увімкніть «Створити логін» і задайте email та пароль.')
@@ -128,7 +137,7 @@ export function EmployeesPage() {
         await createEmployee({
           firstName: formFirstName,
           lastName: formLastName,
-          phone: formPhone || null,
+          phone: phonePayload,
           workEmail: formWorkEmail || null,
           jobTitle: formJobTitle.trim(),
           staffKind: formStaffKind,
@@ -141,7 +150,7 @@ export function EmployeesPage() {
         await updateEmployee(editing.id, {
           firstName: formFirstName,
           lastName: formLastName,
-          phone: formPhone || null,
+          phone: phonePayload,
           workEmail: formWorkEmail || null,
           jobTitle: formJobTitle.trim(),
           staffKind: formStaffKind,
@@ -255,7 +264,7 @@ export function EmployeesPage() {
                   <td>{row.staffKind === 'SalonAdmin' ? 'Адмін' : 'Майстер'}</td>
                   <td>{row.isBookable ? 'Так' : 'Ні'}</td>
                   <td className="employees-table__contacts">
-                    <div>{row.phone ?? '—'}</div>
+                    <div>{row.phone ? formatUaPhoneInput(row.phone) : '—'}</div>
                     <div>{row.workEmail ?? row.loginEmail ?? '—'}</div>
                   </td>
                   <td>
@@ -305,7 +314,14 @@ export function EmployeesPage() {
               </label>
               <label>
                 Телефон
-                <input value={formPhone} onChange={(e) => setFormPhone(e.target.value)} />
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel"
+                  placeholder="+380 XX XXX XX XX"
+                  value={formPhone}
+                  onChange={(e) => setFormPhone(formatUaPhoneInput(e.target.value))}
+                />
               </label>
               <label>
                 Email (робочий)
