@@ -236,9 +236,9 @@ export function AdminDaySchedulePage() {
       }, {})
   }, [schedules, selectedDate])
 
-  /** Підтверджений, прийшов, виконано — у «Новий» / «Скасовано» гроші в денну суму не йдуть. */
+  /** Сума за день по майстру та загалом: усі записи, що видно на дошці (скасовані вже відфільтровані). */
   const dayRevenueTotals = useMemo(() => {
-    const counted = filteredAppointments.filter((a) => a.statusId === 2 || a.statusId === 3 || a.statusId === 4)
+    const counted = filteredAppointments
     const byEmployee = counted.reduce<Record<number, number>>((acc, a) => {
       acc[a.employeeId] = (acc[a.employeeId] ?? 0) + appointmentLineTotal(a)
       return acc

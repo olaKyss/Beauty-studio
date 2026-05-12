@@ -265,12 +265,38 @@ public static class EmployeeManagementEndpoints
         return Results.NoContent();
     }
 
+    private static string? ResolveImageStorageExtension(IFormFile file)
+    {
+        var fromName = Path.GetExtension(file.FileName).ToLowerInvariant();
+        if (!string.IsNullOrEmpty(fromName))
+        {
+            if (fromName is ".jfif" or ".jpe")
+            {
+                return ".jpg";
+            }
+
+            if (AllowedPhotoExtensions.Contains(fromName))
+            {
+                return fromName;
+            }
+        }
+
+        return file.ContentType?.ToLowerInvariant() switch
+        {
+            "image/jpeg" or "image/jpg" or "image/pjpeg" => ".jpg",
+            "image/png" or "image/x-png" => ".png",
+            "image/webp" => ".webp",
+            _ => null
+        };
+    }
+
     private static async Task<IResult> UploadPhoto(
         int id,
         HttpRequest request,
         ClaimsPrincipal principal,
         AppDbContext dbContext,
-        IWebHostEnvironment env)
+        IWebHostEnvironment env,
+        CancellationToken cancellationToken)
     {
         var salonId = principal.GetSalonId();
         if (salonId is null)
@@ -285,21 +311,37 @@ public static class EmployeeManagementEndpoints
             return Results.NotFound();
         }
 
-        if (!request.HasFormContentType || request.Form.Files.Count == 0)
+        if (!request.HasFormContentType)
         {
             return Results.BadRequest("Expected multipart file upload.");
         }
 
-        var file = request.Form.Files[0];
-        if (file.Length == 0 || file.Length > 5 * 1024 * 1024)
+        IFormCollection form;
+        try
+        {
+            form = await request.ReadFormAsync(cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            return Results.BadRequest($"Не вдалося прочитати multipart-форму: {ex.Message}");
+        }
+
+        var file = form.Files.GetFile("file") ?? form.Files.FirstOrDefault();
+        if (file is null || file.Length == 0)
+        {
+            return Results.BadRequest("Файл не передано. Очікується поле form-data з іменем «file».");
+        }
+
+        if (file.Length > 5 * 1024 * 1024)
         {
             return Results.BadRequest("File is empty or too large (max 5MB).");
         }
 
-        var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
-        if (string.IsNullOrEmpty(ext) || !AllowedPhotoExtensions.Contains(ext))
+        var ext = ResolveImageStorageExtension(file);
+        if (string.IsNullOrEmpty(ext))
         {
-            return Results.BadRequest("Allowed formats: jpg, jpeg, png, webp.");
+            return Results.BadRequest(
+                "Дозволені формати: JPEG, PNG, WebP. Якщо фото з телефону — збережіть як JPEG або PNG (HEIC у браузері часто не підтримується).");
         }
 
         var webRoot = env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot");

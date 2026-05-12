@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useNavigate, useOutletContext } from 'react-router-dom'
 import type { AdminOutletContext } from '../../layout/adminOutletContext'
 import {
   createService,
   createServiceCategory,
   deleteService,
+  deleteServiceCategory,
   getServiceCategories,
   listServices,
   updateService,
+  updateServiceCategory,
   type CreateOrUpdateServicePayload,
   type ServiceListItem,
 } from './api'
@@ -25,7 +27,7 @@ export function ServicesPage() {
   const canManage = session.user.role === 'Owner' || session.user.staffKind === 'SalonAdmin'
 
   const [items, setItems] = useState<ServiceListItem[]>([])
-  const [categories, setCategories] = useState<Array<{ id: number; name: string }>>([])
+  const [categories, setCategories] = useState<Array<{ id: number; name: string; description?: string | null }>>([])
   const [q, setQ] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -43,6 +45,10 @@ export function ServicesPage() {
 
   // Category modal (so user can add category before creating a service)
   const [categoryModalOpen, setCategoryModalOpen] = useState(false)
+  const [categoryModalMode, setCategoryModalMode] = useState<'create' | 'edit'>('create')
+  const [editingCategoryId, setEditingCategoryId] = useState<number | null>(null)
+  const editingCategoryIdRef = useRef<number | null>(null)
+  editingCategoryIdRef.current = editingCategoryId
   const [categoryName, setCategoryName] = useState('')
   const [categoryDescription, setCategoryDescription] = useState('')
   const [categorySaving, setCategorySaving] = useState(false)
@@ -114,14 +120,51 @@ export function ServicesPage() {
 
   const openCategoryModal = (): void => {
     setCategoryError(null)
+    setCategoryModalMode('create')
+    setEditingCategoryId(null)
     setCategoryName('')
     setCategoryDescription('')
+    setCategoryModalOpen(true)
+  }
+
+  const openEditCategory = (id: number): void => {
+    const cat = categories.find((c) => c.id === id)
+    if (!cat) {
+      return
+    }
+    setCategoryError(null)
+    setCategoryModalMode('edit')
+    setEditingCategoryId(id)
+    setCategoryName(cat.name)
+    setCategoryDescription(cat.description ?? '')
     setCategoryModalOpen(true)
   }
 
   const closeCategoryModal = (): void => {
     setCategoryModalOpen(false)
     setCategoryError(null)
+    setEditingCategoryId(null)
+  }
+
+  const handleDeleteCategory = async (id: number): Promise<void> => {
+    const cat = categories.find((c) => c.id === id)
+    if (!window.confirm(`Видалити категорію «${cat?.name ?? id}»? У ній не має бути послуг.`)) {
+      return
+    }
+
+    setError(null)
+    try {
+      await deleteServiceCategory(id)
+      const nextCategories = await getServiceCategories()
+      setCategories(nextCategories)
+      setFormCategoryId((prev) => (prev === id ? nextCategories[0]?.id ?? null : prev))
+      await load()
+      if (editingCategoryIdRef.current === id) {
+        closeCategoryModal()
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Не вдалося видалити категорію.')
+    }
   }
 
   const submitCategory = async (): Promise<void> => {
@@ -140,10 +183,17 @@ export function ServicesPage() {
 
     setCategorySaving(true)
     try {
-      const created = await createServiceCategory(payload)
-      await loadCategories()
-      setFormCategoryId(created.id)
-      closeCategoryModal()
+      if (categoryModalMode === 'edit' && editingCategoryId != null) {
+        await updateServiceCategory(editingCategoryId, payload)
+        await loadCategories()
+        await load()
+        closeCategoryModal()
+      } else {
+        const created = await createServiceCategory(payload)
+        await loadCategories()
+        setFormCategoryId(created.id)
+        closeCategoryModal()
+      }
     } catch (e) {
       setCategoryError(e instanceof Error ? e.message : 'Не вдалося зберегти категорію.')
     } finally {
@@ -223,6 +273,11 @@ export function ServicesPage() {
   }
 
   const groupedSections = useMemo(() => {
+    const hasSearch = q.trim().length > 0
+    if (hasSearch && items.length === 0) {
+      return []
+    }
+
     const byCat = new Map<number, { categoryName: string; items: ServiceListItem[] }>()
     for (const row of items) {
       let g = byCat.get(row.serviceCategoryId)
@@ -240,18 +295,20 @@ export function ServicesPage() {
     const ordered: Array<{ id: number; title: string; items: ServiceListItem[] }> = []
     for (const c of categories) {
       const g = byCat.get(c.id)
-      if (g?.items.length) {
-        ordered.push({ id: c.id, title: c.name, items: g.items })
-        seen.add(c.id)
+      const sectionItems = g?.items ?? []
+      if (hasSearch && sectionItems.length === 0) {
+        continue
       }
+      ordered.push({ id: c.id, title: c.name, items: sectionItems })
+      seen.add(c.id)
     }
     const rest = [...byCat.entries()]
       .filter(([id]) => !seen.has(id))
       .map(([id, g]) => ({ id, title: g.categoryName, items: g.items }))
       .sort((a, b) => a.title.localeCompare(b.title, 'uk'))
 
-    return [...ordered, ...rest]
-  }, [items, categories])
+    return hasSearch ? ordered : [...ordered, ...rest]
+  }, [items, categories, q])
 
   if (!canManage) {
     return <Navigate to="/schedule" replace />
@@ -296,16 +353,44 @@ export function ServicesPage() {
             {groupedSections.length === 0 ? (
               <tbody>
                 <tr>
-                  <td colSpan={4}>Нічого не знайдено.</td>
+                  <td colSpan={4}>
+                    {categories.length === 0
+                      ? 'Немає категорій. Додайте категорію через «+ Додати категорію» у формі послуги.'
+                      : 'Нічого не знайдено за запитом.'}
+                  </td>
                 </tr>
               </tbody>
             ) : (
               groupedSections.map((section) => (
                 <tbody key={section.id} className="services-table__group">
                   <tr className="services-table__category-row">
-                    <td colSpan={4}>{section.title}</td>
+                    <td colSpan={4}>
+                      <div className="services-table__category-head">
+                        <span className="services-table__category-title">{section.title}</span>
+                        <span className="services-table__category-actions">
+                          <button type="button" className="services-table__link" onClick={() => openEditCategory(section.id)}>
+                            Редагувати
+                          </button>
+                          <button
+                            type="button"
+                            className="services-table__danger services-table__danger--inline"
+                            onClick={() => void handleDeleteCategory(section.id)}
+                            disabled={saving || categorySaving}
+                          >
+                            Видалити
+                          </button>
+                        </span>
+                      </div>
+                    </td>
                   </tr>
-                  {section.items.map((row) => {
+                  {section.items.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="services-table__empty-in-category">
+                        У цій категорії ще немає послуг.
+                      </td>
+                    </tr>
+                  ) : (
+                    section.items.map((row) => {
                     const isRange = row.priceFrom !== row.priceTo
                     const priceLabel = isRange ? `${row.priceFrom} - ${row.priceTo}` : `${row.priceFrom}`
                     return (
@@ -329,7 +414,8 @@ export function ServicesPage() {
                         </td>
                       </tr>
                     )
-                  })}
+                  })
+                  )}
                 </tbody>
               ))
             )}
@@ -423,7 +509,7 @@ export function ServicesPage() {
         <div className="modal-backdrop" role="presentation" onClick={closeCategoryModal}>
           <div className="modal services-modal" role="dialog" aria-modal onClick={(e) => e.stopPropagation()}>
             <div className="modal__header">
-              <h2>Нова категорія</h2>
+              <h2>{categoryModalMode === 'create' ? 'Нова категорія' : 'Редагування категорії'}</h2>
               <button type="button" className="modal__close-btn" onClick={closeCategoryModal}>
                 ×
               </button>
@@ -449,7 +535,7 @@ export function ServicesPage() {
                 Скасувати
               </button>
               <button type="button" onClick={() => void submitCategory()} className="modal__btn modal__btn--primary" disabled={categorySaving}>
-                {categorySaving ? 'Збереження…' : 'Зберегти'}
+                {categorySaving ? 'Збереження…' : categoryModalMode === 'create' ? 'Створити' : 'Зберегти'}
               </button>
             </footer>
           </div>

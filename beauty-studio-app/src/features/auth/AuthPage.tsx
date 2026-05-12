@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Scissors } from 'lucide-react'
 import { loginOwner, registerOwner } from './api'
 import type { AuthSession } from './types'
 import './auth.css'
@@ -48,24 +49,36 @@ export function AuthPage({ onAuthenticated }: AuthPageProps) {
   const [registerForm, setRegisterForm] = useState<RegisterFormState>(DEFAULT_REGISTER_STATE)
   const [loginForm, setLoginForm] = useState<LoginFormState>(DEFAULT_LOGIN_STATE)
 
-  const title = useMemo(() => {
+  const isChooser = step === 'chooser'
+
+  const cardTitle = useMemo(() => {
     if (step === 'register') {
-      return 'Реєстрація власника та салону'
+      return 'Реєстрація'
     }
     if (step === 'login') {
-      return 'Вхід у адмінку салону'
+      return 'Вхід'
     }
-    return 'Салон: старт'
+    return null
+  }, [step])
+
+  const asideTitle = useMemo(() => {
+    if (step === 'register') {
+      return 'Почніть роботу з власним кабінетом'
+    }
+    if (step === 'login') {
+      return 'З поверненням у кабінет'
+    }
+    return 'Ласкаво просимо до BeautyStudio'
   }, [step])
 
   const subtitle = useMemo(() => {
     if (step === 'login') {
-      return 'Введіть email і пароль облікового запису. Для власника це дані з реєстрації салону. Для адміністратора салону їх створює власник: «Співробітники» → «Додати співробітника» → роль «Адміністратор салону» → увімкнути «Створити логін» і вказати email та пароль.'
+      return 'Увійти можуть власник або адміністратор салону.'
     }
     if (step === 'register') {
-      return 'Створюється обліковий запис власника та салон. Пізніше ви зможете додати адміністратора салону з окремим логіном у розділі «Співробітники».'
+      return 'Тут з’являються ваш обліковий запис власника й салон у системі.'
     }
-    return 'Реєстрація салону — для власника. Увійти в адмінку можуть власник або співробітник з роллю адміністратора (окремий email і пароль).'
+    return 'Ми створені, щоб зробити твій досвід у б’юті-сфері простим, швидким і комфортним.'
   }, [step])
 
   const submitRegister = async (): Promise<void> => {
@@ -107,11 +120,34 @@ export function AuthPage({ onAuthenticated }: AuthPageProps) {
 
   return (
     <main className="auth-page">
-      <section className="auth-card">
-        <h1>{title}</h1>
-        <p className="auth-card__subtitle">{subtitle}</p>
+      <div className="auth-layout">
+        <aside className="auth-aside" aria-labelledby="auth-aside-title">
+          <h2 className="auth-aside__title" id="auth-aside-title">
+            {asideTitle}
+          </h2>
+          <p className="auth-aside__subtitle">{subtitle}</p>
+        </aside>
 
-        {step === 'chooser' ? (
+        <section className="auth-card" aria-labelledby="auth-card-heading">
+          {isChooser ? (
+            <>
+              <div className="auth-brand" aria-label="BeautyStudio">
+                <div className="auth-brand__logo" aria-hidden="true">
+                  <Scissors className="auth-brand__icon" aria-hidden />
+                </div>
+                <div className="auth-brand__text">
+                  <h1 className="auth-brand__name" id="auth-card-heading">
+                    BeautyStudio
+                  </h1>
+                  <p className="auth-brand__tagline">Керуй салоном комфортно</p>
+                </div>
+              </div>
+            </>
+          ) : (
+            <h1 id="auth-card-heading">{cardTitle}</h1>
+          )}
+
+        {isChooser ? (
           <div className="auth-card__actions">
             <button type="button" onClick={() => setStep('register')}>
               Зареєструватись
@@ -224,7 +260,8 @@ export function AuthPage({ onAuthenticated }: AuthPageProps) {
         ) : null}
 
         {error ? <p className="auth-card__error">{error}</p> : null}
-      </section>
+        </section>
+      </div>
     </main>
   )
 }

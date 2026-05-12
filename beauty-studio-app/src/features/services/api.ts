@@ -3,6 +3,7 @@ import { requestJson } from '../admin-day-schedule/api'
 export interface ServiceCategoryLookupItem {
   id: number
   name: string
+  description?: string | null
 }
 
 export interface ServiceListItem {
@@ -61,6 +62,19 @@ export function createServiceCategory(payload: CreateServiceCategoryPayload): Pr
   return requestJson<{ id: number }>('/api/admin/service-categories', {
     method: 'POST',
     body: JSON.stringify(payload),
+  })
+}
+
+export function updateServiceCategory(id: number, payload: CreateServiceCategoryPayload): Promise<void> {
+  return requestJson<void>(`/api/admin/service-categories/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function deleteServiceCategory(id: number): Promise<void> {
+  return requestJson<void>(`/api/admin/service-categories/${id}`, {
+    method: 'DELETE',
   })
 }
 

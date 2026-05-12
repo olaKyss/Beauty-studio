@@ -180,7 +180,11 @@ export function EmployeesPage() {
     }
   }
 
-  const handlePhoto = async (row: EmployeeListItem, file: File | null): Promise<void> => {
+  const handlePhoto = async (
+    row: EmployeeListItem,
+    file: File | null,
+    fileInput: HTMLInputElement | null,
+  ): Promise<void> => {
     if (!file) {
       return
     }
@@ -189,6 +193,10 @@ export function EmployeesPage() {
       await load()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Фото не завантажено')
+    } finally {
+      if (fileInput) {
+        fileInput.value = ''
+      }
     }
   }
 
@@ -250,7 +258,7 @@ export function EmployeesPage() {
                           type="file"
                           accept="image/*"
                           className="employees-table__photo-input"
-                          onChange={(e) => void handlePhoto(row, e.target.files?.[0] ?? null)}
+                          onChange={(e) => void handlePhoto(row, e.target.files?.[0] ?? null, e.target)}
                         />
                       </label>
                     </div>

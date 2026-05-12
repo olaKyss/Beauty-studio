@@ -14,6 +14,7 @@ import {
 } from './api'
 import './publicBooking.css'
 import { formatUaPhoneInput, isCompleteUaPhone } from '../../utils/uaPhone'
+import { employeePhotoUrl } from '../employees/api'
 
 function formatYmd(d: Date): string {
   const y = d.getFullYear()
@@ -482,8 +483,8 @@ export function PublicBookingPage() {
                       setError(null)
                     }}
                   >
-                    {e.photoUrl ? (
-                      <img className="public-booking__avatar" src={e.photoUrl} alt="" />
+                    {employeePhotoUrl(e.photoUrl) ? (
+                      <img className="public-booking__avatar" src={employeePhotoUrl(e.photoUrl)!} alt="" />
                     ) : (
                       <div className="public-booking__avatar-placeholder" />
                     )}

@@ -21,6 +21,8 @@ public static class ServiceManagementEndpoints
 
         // Minimal category support for creating/updating services
         group.MapPost("/service-categories", CreateServiceCategory);
+        group.MapPut("/service-categories/{id:int}", UpdateServiceCategory);
+        group.MapDelete("/service-categories/{id:int}", DeleteServiceCategory);
 
         return app;
     }
@@ -110,7 +112,7 @@ public static class ServiceManagementEndpoints
         var categories = await dbContext.ServiceCategories
             .AsNoTracking()
             .OrderBy(c => c.Name)
-            .Select(c => new ServiceCategoryLookupResponse(c.Id, c.Name))
+            .Select(c => new ServiceCategoryLookupResponse(c.Id, c.Name, c.Description))
             .ToListAsync();
 
         return Results.Ok(categories);
@@ -306,7 +308,7 @@ public static class ServiceManagementEndpoints
         decimal PriceFrom,
         decimal PriceTo);
 
-    private sealed record ServiceCategoryLookupResponse(int Id, string Name);
+    private sealed record ServiceCategoryLookupResponse(int Id, string Name, string? Description);
 
     private sealed record CreateOrUpdateServiceBody(
         string Name,
@@ -345,6 +347,62 @@ public static class ServiceManagementEndpoints
         await dbContext.SaveChangesAsync();
 
         return Results.Created($"/api/admin/service-categories/{entity.Id}", new { id = entity.Id });
+    }
+
+    private static async Task<IResult> UpdateServiceCategory(
+        int id,
+        CreateServiceCategoryBody request,
+        AppDbContext dbContext)
+    {
+        var entity = await dbContext.ServiceCategories.FirstOrDefaultAsync(c => c.Id == id);
+        if (entity is null)
+        {
+            return Results.NotFound();
+        }
+
+        var normalizedName = request.Name.Trim();
+        if (string.IsNullOrWhiteSpace(normalizedName))
+        {
+            return Results.BadRequest("Name is required.");
+        }
+
+        if (normalizedName.Length > 100)
+        {
+            return Results.BadRequest("Name is too long (max 100).");
+        }
+
+        var description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
+        if (description != null && description.Length > 500)
+        {
+            return Results.BadRequest("Description is too long (max 500).");
+        }
+
+        entity.Name = normalizedName;
+        entity.Description = description;
+        await dbContext.SaveChangesAsync();
+
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> DeleteServiceCategory(int id, AppDbContext dbContext)
+    {
+        var entity = await dbContext.ServiceCategories.FirstOrDefaultAsync(c => c.Id == id);
+        if (entity is null)
+        {
+            return Results.NotFound();
+        }
+
+        var hasServices = await dbContext.Services.AsNoTracking().AnyAsync(s => s.ServiceCategoryId == id);
+        if (hasServices)
+        {
+            return Results.BadRequest(
+                "Неможливо видалити категорію: у ній є послуги. Спочатку видаліть або перенесіть послуги в іншу категорію.");
+        }
+
+        dbContext.ServiceCategories.Remove(entity);
+        await dbContext.SaveChangesAsync();
+
+        return Results.NoContent();
     }
 
     private sealed record CreateServiceCategoryBody(
